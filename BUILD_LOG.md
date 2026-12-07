@@ -1206,3 +1206,23 @@ npm run lint
 **Result:** The security scan's finding is fixed; the release PR #27 picks it up through `release/v4.0`. No database change – the owner's "db done" still holds.
 **Issues & fixes:** None.
 **Commit:** `fix: Trilium text keeps no tag pieces (Step 40)`
+
+### Step 41 – Fix: Trilium text without regex tag removal (CodeQL, second try)
+**Date:** 2026-12-07 16:20
+**Request:** GitHub's security scan (CodeQL) still reported "Incomplete multi-character sanitization" in `htmlToText` on the release PR #27 after Step 40.
+**Why:** CodeQL looks for tags removed with a search-and-replace pattern (a "regex"). It keeps flagging that style even with the extra clean-up from Step 40, because a later step (turning `&lt;` back into `<`) could in theory bring a `<script` back. The app only ever shows notes as plain text, so this was never dangerous – but instead of arguing with the scanner, `htmlToText` now walks through the HTML character by character (`stripTags`): everything from a `<` to the next `>` is a tag and is dropped, a `<br>` or the end of a paragraph or list item becomes a line break, a `<` without a `>` drops the rest, and a stray `>` is dropped. Same results as before for real Trilium notes.
+
+**Commands run:**
+```bash
+npx vitest run supabase/functions/_shared     # 122 passed (incl. the broken-HTML test from Step 40)
+npm run lint
+docker start trilium-test && node scripts/trilium-local.mjs && npm run test:trilium   # 17 passed
+```
+
+**Files changed:**
+- `supabase/functions/_shared/triliumState.js` – modified: new `stripTags` (character scanner) used by `htmlToText` instead of the regex chain.
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** Same behaviour; the code no longer uses the pattern CodeQL warns about. No database change – the owner's "db done" still holds.
+**Issues & fixes:** None.
+**Commit:** `fix: strip Trilium tags without regex (Step 41)`

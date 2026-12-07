@@ -27,14 +27,8 @@ const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', 
 // per paragraph, list item or line break; formatting is dropped.
 export function htmlToText(html) {
   if (!html) return ''
-  const text = String(html)
-    .replace(/\r?\n/g, '')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/(p|li|h[1-6]|div|blockquote|pre|tr)>/gi, '\n')
-    .replace(/<[^>]*>/g, '')
-    // a broken tag ("<p" without its ">") leaves nothing behind; a "<" typed
-    // as text arrives as "&lt;" and is decoded only afterwards
-    .replace(/[<>]/g, '')
+  const text = stripTags(String(html).replace(/\r?\n/g, ''))
+    // a "<" typed as text arrives as "&lt;" and is decoded only now
     .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+\d*);/gi, (match, name) => {
       if (name[0] === '#') {
         const code = name[1] === 'x' || name[1] === 'X' ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10)
@@ -43,6 +37,28 @@ export function htmlToText(html) {
       return ENTITIES[name.toLowerCase()] ?? match
     })
   return normalizeText(text.endsWith('\n') ? text.slice(0, -1) : text)
+}
+
+const LINE_END = /^(br\b|\/(p|li|h[1-6]|div|blockquote|pre|tr)\b)/i
+
+// Drops every tag in one pass, character by character (no regex that a
+// broken tag could slip through): a <br> or the end of a paragraph, list
+// item, … becomes a line break; a "<" without its ">" drops the rest, and a
+// stray ">" is dropped too.
+function stripTags(html) {
+  let text = ''
+  let from = 0
+  while (from < html.length) {
+    const open = html.indexOf('<', from)
+    const chunk = html.slice(from, open < 0 ? html.length : open)
+    text += chunk.split('>').join('')
+    if (open < 0) break
+    const close = html.indexOf('>', open + 1)
+    if (close < 0) break
+    if (LINE_END.test(html.slice(open + 1, close).trim())) text += '\n'
+    from = close + 1
+  }
+  return text
 }
 
 // The app's notes the way they survive a trip through Trilium.
