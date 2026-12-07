@@ -1020,3 +1020,28 @@ npm run lint && npm test && npm run build
 **Result:** Settings → Trilium sync can save the server and token, check and store the root note, and switch the sync on. Nothing is synced yet – that's part 2. Visible only after the v4.0 release (local: `npm run dev`, then Settings → Trilium sync).
 **Issues & fixes:** (1) The reminder end-to-end tests failed locally because the push keys were written after the stack had started – restarting the stack fixed it (CI does it in the right order). (2) Playwright wanted a newer headless browser than the container has – linked the installed one (local only). (3) Server field: see Why.
 **Commit:** `feat: Trilium connection and Settings section (Step 34)`
+
+### Step 35 – Fix: Trilium form after Save, and the cross-spawn security warning
+**Date:** 2026-12-07 09:45
+**Request:** CI on PR #22 (Step 34) failed in "Lint, unit tests, build, audit".
+**Why:** Two separate causes:
+- **A real bug in the new form:** right after Save, the Trilium form switched to "token saved ✓" before the saved connection had arrived from the database, and read a connection that wasn't there yet (a crash, caught in CI as "Cannot read properties of null"). Locally it passed only because of timing. Now the form stays until the connection has arrived.
+- **A new critical warning for `cross-spawn`** (a helper used only while building, through vite-plugin-pwa → workbox-build → glob). It was published after v3.9 and affects `main` too, so every PR would fail the audit. As agreed (no bypass), the fixed version was taken: `npm audit fix` without `--force` only moved `cross-spawn` 7.0.6 → 7.1.2 and `terser` 5.51.2 → 5.51.4 in `package-lock.json`. 4 moderate warnings remain (glob/minimatch inside vite-plugin-pwa – only fixable by downgrading vite-plugin-pwa, a breaking change); CI accepts moderate.
+
+**Commands run:**
+```bash
+npm audit
+npm audit fix                 # no --force: fixed versions within the allowed ranges only
+npm audit --audit-level=high  # passes now
+npm test && npm run lint && npm run build
+npx playwright test e2e/trilium.spec.js --trace off
+```
+
+**Files changed:**
+- `src/features/trilium/ServerForm.jsx` – modified: show "token saved" only once the connection has arrived.
+- `package-lock.json` – modified: cross-spawn 7.1.2, terser 5.51.4.
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** Unit tests (356) without unhandled errors, lint, build and the high-level audit pass locally; the Trilium end-to-end test passes.
+**Issues & fixes:** See Why.
+**Commit:** `fix: Trilium form after Save; cross-spawn security update (Step 35)`

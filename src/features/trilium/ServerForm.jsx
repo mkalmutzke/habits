@@ -32,7 +32,8 @@ function ServerForm({ connection, onSave, disabled }) {
     }
   }
 
-  if (!open) {
+  // the saved connection may arrive a moment after Save – until then the form stays
+  if (!open && connection?.has_token) {
     return (
       <div className="trilium-block">
         <div className="trilium-line">
