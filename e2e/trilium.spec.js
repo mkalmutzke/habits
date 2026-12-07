@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { createUser, openSettingsSection, openSignedIn, restAs } from './helpers.js'
+import { localStack } from './local-stack.js'
 
 // v4.0 (owner, design "Trilium sync"): Settings → Trilium sync – the server
 // and token are saved, the token never comes back to the app, and an
@@ -34,4 +35,44 @@ test('v4.0 Trilium: save server and token, the token stays private, an unreachab
 
   const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
   expect(axe.violations.map((violation) => `${violation.id}: ${violation.nodes.length}`)).toEqual([])
+})
+
+// What trilium-sync does after checking a root note in Trilium (server rights).
+async function storeRootAsServer(userId) {
+  const stack = localStack()
+  const response = await fetch(`${stack.url}/rest/v1/rpc/store_trilium_root`, {
+    method: 'POST',
+    headers: { apikey: stack.admin, Authorization: `Bearer ${stack.admin}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ for_user: userId, note_id: 'aB3dE5fG7hJ9', note_title: 'Todos' }),
+  })
+  if (!response.ok) throw new Error(`store_trilium_root: ${response.status} ${await response.text()}`)
+}
+
+test('v4.0 Trilium part 2: Sync now with Trilium unreachable explains it and releases the run', async ({ page }) => {
+  const user = await createUser('trilium-sync')
+  await openSignedIn(page, user, '/#/settings')
+  await openSettingsSection(page, 'Trilium sync')
+  await page.getByLabel('Trilium server').fill('trilium.example.invalid')
+  await page.getByLabel('ETAPI token').fill('test-token-one')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByText('token saved ✓')).toBeVisible()
+  const [row] = (await restAs(user, 'trilium_connection?select=user_id')).body
+  await storeRootAsServer(row.user_id)
+  await page.reload()
+  await openSettingsSection(page, 'Trilium sync')
+  await expect(page.getByText('🗂 Todos')).toBeVisible()
+
+  // on: the sync buttons appear; the first sync would write the whole tree
+  await page.getByRole('button', { name: 'Sync with Trilium' }).click()
+  await expect(page.locator('.trilium-block [role="status"]')).toHaveText('Your to-dos are written into Trilium at the next sync')
+  await page.getByRole('button', { name: 'Sync now' }).click()
+  await expect(page.locator('.trilium-error')).toContainText('Trilium not reachable', { timeout: 20_000 })
+  const [after] = (await restAs(user, 'trilium_connection?select=*')).body
+  expect(after).toMatchObject({ enabled: true, full_push_pending: true, run_started_at: null })
+
+  // Resync everything asks first
+  await page.getByRole('button', { name: 'Resync everything…' }).click()
+  await expect(page.getByRole('alert')).toContainText('will be made to match the app exactly')
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.getByRole('button', { name: 'Sync now' })).toBeVisible()
 })

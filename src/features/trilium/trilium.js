@@ -16,6 +16,11 @@ export function statusLine(connection, now = new Date()) {
   if (connection.last_error) return connection.last_error
   if (!connection.root_note_id) return 'Choose the root note for your to-dos'
   if (!connection.enabled) return 'Sync is off'
+  if (connection.full_push_pending) {
+    return connection.push_remaining > 0
+      ? `Writing your to-dos into Trilium – ${connection.push_remaining} left, continues at the next sync`
+      : 'Your to-dos are written into Trilium at the next sync'
+  }
   if (!connection.last_sync_at) return 'Waiting for the first sync'
   const at = new Date(connection.last_sync_at)
   const when = toDateKey(at) === toDateKey(now) ? `today ${toTimeKey(at)}` : `${formatShortDate(toDateKey(at))} ${toTimeKey(at)}`

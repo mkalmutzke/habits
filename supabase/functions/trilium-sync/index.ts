@@ -1,18 +1,57 @@
 // trilium-sync (v4.0): the link between the to-dos and the owner's Trilium
-// notes (design "Trilium sync", Step 33). This first step only connects:
+// notes (design "Trilium sync", Step 33).
 //   { action: 'test' }                 can Trilium be reached with the saved token?
 //   { action: 'set-root', note: '…' }  check a pasted note link or ID and store it
 //                                      as the root of the to-do tree
-// Syncing the to-dos follows in the next steps. Called by the signed-in app
-// only. Logs only short reasons – never the token or note contents.
+//   { action: 'sync' }                 write the to-do tree from the app into
+//                                      Trilium (part 2; both ways from part 3)
+// Called by the signed-in app only (the scheduler comes in part 4). Logs only
+// counts and short reasons – never the token or note contents.
 import { db, userFromToken } from '../_shared/admin.ts'
 import { corsHeaders } from '../_shared/cors.ts'
 import { noteIdFromInput, triliumClient, TriliumError, triliumErrorText } from '../_shared/trilium.js'
+import { pushTree } from '../_shared/triliumPush.js'
+import { desiredTree } from '../_shared/triliumTree.js'
+
+// Edge Functions may run 150 seconds: a run stops writing after 100 and the
+// next one continues
+const RUN_BUDGET_MS = 100_000
 
 const json = (body: Record<string, unknown>, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 
-type Job = { user_id: string; server_url: string; token: string; root_note_id: string | null }
+type Job = { user_id: string; server_url: string; token: string; root_note_id: string | null; full_push_pending: boolean; push_mode: string }
+type Written = { stored: unknown[]; removed: string[] }
+
+const saveLinks = (userId: string, written: Written) =>
+  db.rpc('store_trilium_links', { for_user: userId, links: written.stored, removed: written.removed })
+
+async function sync(job: Job) {
+  const userId = job.user_id
+  if (!job.root_note_id) return json({ error: 'Choose the root note first.' }, 400)
+  if ((await db.rpc('claim_trilium_run', { for_user: userId })) !== true) {
+    return json({ error: 'A sync is already running – try again in a moment.' }, 409)
+  }
+  const deadline = Date.now() + RUN_BUDGET_MS
+  try {
+    const trilium = triliumClient({ server: job.server_url, token: job.token })
+    const data = await db.rpc('trilium_todo_tree', { for_user: userId })
+    const links = (await db.rpc('trilium_links_of', { for_user: userId })) ?? []
+    const mode = job.full_push_pending && job.push_mode === 'resync' ? 'resync' : 'root'
+    const result = await pushTree({ trilium, rootNoteId: job.root_note_id, desired: desiredTree(data), links, mode, deadline })
+    await saveLinks(userId, result)
+    await db.rpc('finish_trilium_run', { for_user: userId, sync_error: null, change_count: result.changes, push_done: result.finished, remaining: result.remaining })
+    console.log(`trilium-sync: ${result.changes} changes, ${result.finished ? 'finished' : `${result.remaining} left`}`)
+    return json({ ok: true, changes: result.changes, finished: result.finished, remaining: result.remaining })
+  } catch (error) {
+    const partial = (error as { partial?: Written })?.partial
+    if (partial) await saveLinks(userId, partial).catch(() => {})
+    const text = triliumErrorText(error)
+    console.error(`trilium-sync: sync failed: ${error instanceof TriliumError ? error.code : error instanceof Error ? error.message.slice(0, 120) : 'error'}`)
+    await db.rpc('finish_trilium_run', { for_user: userId, sync_error: text, change_count: null, push_done: false, remaining: null }).catch(() => {})
+    return json({ error: text }, 502)
+  }
+}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
@@ -23,10 +62,11 @@ Deno.serve(async (req) => {
 
   const body = await req.json().catch(() => ({}))
   const action = typeof body?.action === 'string' ? body.action : ''
-  if (action !== 'test' && action !== 'set-root') return json({ error: 'Unknown action' }, 400)
+  if (!['test', 'set-root', 'sync'].includes(action)) return json({ error: 'Unknown action' }, 400)
 
   const [job] = ((await db.rpc('trilium_jobs', { only_user: user.id })) ?? []) as Job[]
   if (!job) return json({ error: 'Save the Trilium server and token first.' }, 400)
+  if (action === 'sync') return sync(job)
 
   try {
     const trilium = triliumClient({ server: job.server_url, token: job.token })
