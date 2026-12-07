@@ -953,3 +953,29 @@ git status -sb && git log --oneline origin/main..HEAD
 **Result:** The next session starts from `docs/NEXT_SESSION.md` – next topic: per-user connections for IBKR/Garmin + invite screen.
 **Issues & fixes:** None.
 **Commit:** `docs: session handoff (Step 32)`
+
+### Step 33 – Concept: two-way sync of the to-dos with Trilium
+**Date:** 2026-12-07 09:08
+**Request:** Owner: design a concept to sync the to-dos (groups, lists, tasks, notes, structure) both ways with a Trilium note tree, so they can be maintained in the app and in Trilium.
+**Why:** The owner keeps notes in their own Trilium (`notes.mkalmutzke.com`) and wants to edit the to-dos in both places, including creating lists and groups. No code yet – this step only fixes the design. Decisions from the conversation:
+- **Approach A:** the app does all the syncing – a new Edge Function `trilium-sync` reads and writes Trilium through its web API (ETAPI) with a token. It runs every 5 minutes, about a minute after a change in the app, and on "Sync now". Option B (a push script inside Trilium) was set aside: half the logic would live outside the repository and its tests; it can be added later. One note with checklists (C) was dropped: free text is too fragile to compare.
+- **Tree:** under a root note the owner chooses, level 1 = group, level 2 = list, level 3 = task, level 4 = step. The level and parent decide what a new note becomes and where it belongs; order and moves are synced. Fixed notes "Ungrouped" (lists without a group) and "No list" (tasks without a list).
+- **Done:** each list gets a fixed "✓ Done" note; moving a task into it ticks it off (owner's choice). Done tasks leave Trilium after 7 days and stay in the app.
+- **Conflicts:** the latest change wins; if one side deleted and the other edited since the last run, the edit wins.
+- **Safety brake:** if Trilium can't be reached or the root note is missing, the run stops – never "everything deleted". More than 20 deletions in one run wait for a Confirm.
+- **Settings → Trilium sync:** token (stored privately, like calendar addresses), root note, on/off, last sync, Sync now, "Change root note…" and "Resync everything…" – both warn first and rebuild the Trilium tree from the app.
+- **Sign-in:** Trilium itself asks for password and one-time code, with nothing in front; the web API uses only the token, so 2FA stays on.
+The full design (field table, data tables, run steps, delivery in 4 PRs into `release/v4.0`) is a private page on the owner's claude.ai account: "Trilium sync design" – https://claude.ai/artifact/VCMCfUppYe6DmQeJ6e7YWv (kept outside the repository, as agreed: no design documents in the repo).
+
+**Commands run:**
+```bash
+# read the to-do tables and the calendar pattern
+cat supabase/migrations/20261010142346_v2_todos.sql supabase/migrations/20261118210000_v3_9_calendars.sql
+```
+
+**Files changed:**
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** The concept is written and waits for the owner's approval; after that comes a step-by-step plan, then the PRs.
+**Issues & fixes:** None.
+**Commit:** `docs: Trilium sync concept (Step 33)`
