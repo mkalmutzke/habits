@@ -12,6 +12,8 @@ describe('triliumState', () => {
     expect(htmlToText('<p>New <strong>bold</strong>&nbsp;text</p><ul><li>one</li><li>two</li></ul>')).toBe('New bold text\none\ntwo')
     expect(htmlToText('<p>line<br>break &#39;x&#39; &#x263A;</p>')).toBe("line\nbreak 'x' ☺")
     expect(normalizeText('a\r\n  \r\nb')).toBe('a\n\nb')
+    // no tag pieces survive, however broken the HTML is
+    for (const html of ['<<script>script>alert(1)</script>', '<scr<b>ipt>x', '<p>open <script', 'a > b']) expect(htmlToText(html)).not.toMatch(/[<>]/)
   })
 
   it('reads repeat labels back into rules', () => {
