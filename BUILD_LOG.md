@@ -953,3 +953,95 @@ git status -sb && git log --oneline origin/main..HEAD
 **Result:** The next session starts from `docs/NEXT_SESSION.md` – next topic: per-user connections for IBKR/Garmin + invite screen.
 **Issues & fixes:** None.
 **Commit:** `docs: session handoff (Step 32)`
+
+### Step 33 – Concept: two-way sync of the to-dos with Trilium
+**Date:** 2026-12-07 09:08
+**Request:** Owner: design a concept to sync the to-dos (groups, lists, tasks, notes, structure) both ways with a Trilium note tree, so they can be maintained in the app and in Trilium.
+**Why:** The owner keeps notes in their own Trilium (`notes.mkalmutzke.com`) and wants to edit the to-dos in both places, including creating lists and groups. No code yet – this step only fixes the design. Decisions from the conversation:
+- **Approach A:** the app does all the syncing – a new Edge Function `trilium-sync` reads and writes Trilium through its web API (ETAPI) with a token. It runs every 5 minutes, about a minute after a change in the app, and on "Sync now". Option B (a push script inside Trilium) was set aside: half the logic would live outside the repository and its tests; it can be added later. One note with checklists (C) was dropped: free text is too fragile to compare.
+- **Tree:** under a root note the owner chooses, level 1 = group, level 2 = list, level 3 = task, level 4 = step. The level and parent decide what a new note becomes and where it belongs; order and moves are synced. Fixed notes "Ungrouped" (lists without a group) and "No list" (tasks without a list).
+- **Done:** each list gets a fixed "✓ Done" note; moving a task into it ticks it off (owner's choice). Done tasks leave Trilium after 7 days and stay in the app.
+- **Conflicts:** the latest change wins; if one side deleted and the other edited since the last run, the edit wins.
+- **Safety brake:** if Trilium can't be reached or the root note is missing, the run stops – never "everything deleted". More than 20 deletions in one run wait for a Confirm.
+- **Settings → Trilium sync:** token (stored privately, like calendar addresses), root note, on/off, last sync, Sync now, "Change root note…" and "Resync everything…" – both warn first and rebuild the Trilium tree from the app.
+- **Sign-in:** Trilium itself asks for password and one-time code, with nothing in front; the web API uses only the token, so 2FA stays on.
+The full design (field table, data tables, run steps, delivery in 4 PRs into `release/v4.0`) is a private page on the owner's claude.ai account: "Trilium sync design" – https://claude.ai/artifact/VCMCfUppYe6DmQeJ6e7YWv (kept outside the repository, as agreed: no design documents in the repo).
+
+**Commands run:**
+```bash
+# read the to-do tables and the calendar pattern
+cat supabase/migrations/20261010142346_v2_todos.sql supabase/migrations/20261118210000_v3_9_calendars.sql
+```
+
+**Files changed:**
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** The concept is written and waits for the owner's approval; after that comes a step-by-step plan, then the PRs.
+**Issues & fixes:** None.
+**Commit:** `docs: Trilium sync concept (Step 33)`
+
+### Step 34 – Trilium sync, part 1: connection and Settings section
+**Date:** 2026-12-07 09:50
+**Request:** Owner: "Okay go ahead and start building" (the Trilium sync concept of Step 33).
+**Why:** The design is delivered in four PRs into the integration branch `release/v4.0`; this is the first: the app can now be connected to Trilium, but no to-dos are synced yet (parts 2–4). Decisions:
+- **Same pattern as the calendars (v3.9):** a status table the app reads (`trilium_connection`, one row per user) and a private table for the ETAPI token (`private.trilium_tokens`) that the app can never read back; the app writes the token only through `connect_trilium()`. Alternative – keeping the token in the Edge Function settings – would only work for one user and need the owner to use the Supabase dashboard.
+- **The root note is checked in Trilium before it is stored:** the new Edge Function `trilium-sync` (action `set-root`) reads the note through ETAPI and stores ID and title with server rights (`store_trilium_root`). So a typo or a wrong link can never become the root. A new root marks `full_push_pending` – part 2 then writes the whole tree from the app into it (design: "changing the root").
+- **Address checks** reuse the calendar rules (https, real host name, no IPs/internal names, port 443); only `/etapi/…` is called, redirects are not followed, 10-second timeout. Errors are shown in plain words ("Token rejected", "Root note not found", "Trilium not reachable") and never contain the token.
+- **Settings → Trilium sync:** server + token (token field hidden, "token saved ✓" afterwards), root note ("Check and save"), changing the root shows the design's warning first, on/off switch (only once a root note is set), status line. "Sync now" and "Resync everything" come with the sync itself (part 2).
+- The server field is a plain text field (not a web-address field): the browser's own check refused "notes.example.com" without https:// and Save silently did nothing – the app adds https:// itself.
+- No new packages.
+
+**Commands run:**
+```bash
+dockerd &                      # Docker wasn't running in the cloud container
+npm ci                         # install the project's packages (from package-lock.json)
+npm run db:start               # local Supabase with all migrations
+npm run test:db                # 20 files, 255 tests – pass
+npx vitest run src/features/trilium supabase/functions/_shared/trilium.test.js
+npm run dev:push-keys          # local push keys, then restart so the functions read them
+npx supabase stop --no-backup && npm run db:start
+ln -sfn /opt/pw-browsers/chromium_headless_shell-1243 /opt/pw-browsers/chromium_headless_shell-1248   # local browser quirk
+npx playwright test --trace off   # whole suite
+npm run lint && npm test && npm run build
+```
+
+**Files changed:**
+- `supabase/migrations/20261207100000_v4_0_trilium_connection.sql` – created: `trilium_connection`, `private.trilium_tokens`, `connect_trilium()`, `trilium_jobs()`, `store_trilium_root()`, `store_trilium_status()`.
+- `supabase/tests/database/20_trilium.test.sql` – created: 14 checks (token not readable, https only, app can't set the root itself, isolation between users).
+- `supabase/functions/_shared/trilium.js` + `trilium.test.js` – created: note ID from a pasted link, address check, small ETAPI client, user-facing error texts (10 tests).
+- `supabase/functions/trilium-sync/index.ts` – created: actions `test` and `set-root`.
+- `supabase/config.toml` – modified: registers `trilium-sync` (sign-in checked inside, like calendar-sync).
+- `src/features/trilium/` – created: `useTrilium.js`, `TriliumSettings.jsx`, `ServerForm.jsx`, `RootForm.jsx`, `trilium.js`, `trilium.css`, `TriliumSettings.test.jsx` (5 tests).
+- `src/App.jsx`, `src/features/settings/SettingsView.jsx` – modified: show the new section (after Daily briefs).
+- `src/shared/data/tables.js` – modified: the app loads `trilium_connection`.
+- `src/features/about/databaseTables.js` – modified: "How it's built" describes the new table.
+- `e2e/trilium.spec.js` – created: save server + token, token not readable, unreachable server explained, accessibility check.
+
+**Result:** Settings → Trilium sync can save the server and token, check and store the root note, and switch the sync on. Nothing is synced yet – that's part 2. Visible only after the v4.0 release (local: `npm run dev`, then Settings → Trilium sync).
+**Issues & fixes:** (1) The reminder end-to-end tests failed locally because the push keys were written after the stack had started – restarting the stack fixed it (CI does it in the right order). (2) Playwright wanted a newer headless browser than the container has – linked the installed one (local only). (3) Server field: see Why.
+**Commit:** `feat: Trilium connection and Settings section (Step 34)`
+
+### Step 35 – Fix: Trilium form after Save, and the cross-spawn security warning
+**Date:** 2026-12-07 09:45
+**Request:** CI on PR #22 (Step 34) failed in "Lint, unit tests, build, audit".
+**Why:** Two separate causes:
+- **A real bug in the new form:** right after Save, the Trilium form switched to "token saved ✓" before the saved connection had arrived from the database, and read a connection that wasn't there yet (a crash, caught in CI as "Cannot read properties of null"). Locally it passed only because of timing. Now the form stays until the connection has arrived.
+- **A new critical warning for `cross-spawn`** (a helper used only while building, through vite-plugin-pwa → workbox-build → glob). It was published after v3.9 and affects `main` too, so every PR would fail the audit. As agreed (no bypass), the fixed version was taken: `npm audit fix` without `--force` only moved `cross-spawn` 7.0.6 → 7.1.2 and `terser` 5.51.2 → 5.51.4 in `package-lock.json`. 4 moderate warnings remain (glob/minimatch inside vite-plugin-pwa – only fixable by downgrading vite-plugin-pwa, a breaking change); CI accepts moderate.
+
+**Commands run:**
+```bash
+npm audit
+npm audit fix                 # no --force: fixed versions within the allowed ranges only
+npm audit --audit-level=high  # passes now
+npm test && npm run lint && npm run build
+npx playwright test e2e/trilium.spec.js --trace off
+```
+
+**Files changed:**
+- `src/features/trilium/ServerForm.jsx` – modified: show "token saved" only once the connection has arrived.
+- `package-lock.json` – modified: cross-spawn 7.1.2, terser 5.51.4.
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** Unit tests (356) without unhandled errors, lint, build and the high-level audit pass locally; the Trilium end-to-end test passes.
+**Issues & fixes:** See Why.
+**Commit:** `fix: Trilium form after Save; cross-spawn security update (Step 35)`

@@ -13,6 +13,7 @@ import { disablePush } from '../notifications/pushDevice.js'
 import BriefSettings from '../briefs/BriefSettings.jsx'
 import HabitBreakSettings from './HabitBreakSettings.jsx'
 import CalendarSettings from '../calendar/CalendarSettings.jsx'
+import TriliumSettings from '../trilium/TriliumSettings.jsx'
 import ServerSettings from '../servers/ServerSettings.jsx'
 import ModuleSettings from './ModuleSettings.jsx'
 import { calendarShown, serverShown } from './modules.js'
@@ -24,7 +25,7 @@ import './settings.css'
 // Settings (mockup 6): reminders (passed in as children), to-dos, about, and
 // account and data. v3.6: every section is a foldable card, folded at app
 // start, and habit groups are managed here.
-function SettingsView({ user, settings, update, habits, servers, calendars, children }) {
+function SettingsView({ user, settings, update, habits, servers, calendars, trilium, children }) {
   const queryClient = useQueryClient()
   const online = useOnline()
   const [busy, setBusy] = useState(null)
@@ -70,6 +71,7 @@ function SettingsView({ user, settings, update, habits, servers, calendars, chil
       {habits && <HabitGroupSettings habits={habits} settings={settings} update={update} />}
       <HabitBreakSettings settings={settings} update={update} />
       <BriefSettings settings={settings} update={update} />
+      {trilium && <TriliumSettings trilium={trilium} />}
       <SettingsSection id="todos" title="To-dos">
         <div className="settings-card">
           <SwitchRow
