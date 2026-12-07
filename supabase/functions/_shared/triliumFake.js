@@ -2,7 +2,9 @@
 // (trilium.js). It follows what the real ETAPI does (checked against
 // Trilium 0.108): branch IDs are "<parent>_<note>", children come in
 // notePosition order, a note whose last place is deleted is deleted with
-// everything below it, unknown IDs answer "not found".
+// everything below it, unknown IDs answer "not found", a note's
+// utcDateModified changes with its title and text (not with labels or moves;
+// each label has its own), blobId changes with the text.
 
 import { TriliumError } from './trilium.js'
 
@@ -15,6 +17,16 @@ export function fakeTrilium() {
   const must = (noteId) => {
     const note = notes.get(noteId)
     if (!note) throw new TriliumError('not-found')
+    return note
+  }
+  const stamp = () => new Date().toISOString().replace('T', ' ')
+  const blobOf = (content) => {
+    let hash = 0x811c9dc5
+    for (let i = 0; i < content.length; i++) hash = Math.imul(hash ^ content.charCodeAt(i), 0x01000193) >>> 0
+    return `blob${hash.toString(16)}`
+  }
+  const touched = (note) => {
+    note.utcDateModified = stamp()
     return note
   }
   const placesOf = (noteId) => [...branches.values()].filter((b) => b.noteId === noteId)
@@ -38,7 +50,20 @@ export function fakeTrilium() {
     return branches.get(branchId)
   }
 
-  notes.set('root', { noteId: 'root', title: 'root', content: '', attributes: [] })
+  notes.set('root', touched({ noteId: 'root', title: 'root', content: '', attributes: [] }))
+  const view = (noteId) => {
+    const note = must(noteId)
+    return {
+      noteId,
+      title: note.title,
+      blobId: blobOf(note.content),
+      utcDateModified: note.utcDateModified,
+      attributes: note.attributes.map((a) => ({ ...a })),
+      parentNoteIds: placesOf(noteId).map((b) => b.parentNoteId),
+      parentBranchIds: placesOf(noteId).map((b) => b.branchId),
+      childNoteIds: childrenOf(noteId).map((b) => b.noteId),
+    }
+  }
 
   const api = {
     calls,
@@ -48,31 +73,39 @@ export function fakeTrilium() {
     },
     async getNote(noteId) {
       calls.push('getNote')
-      const note = must(noteId)
-      return {
-        noteId,
-        title: note.title,
-        attributes: note.attributes.map((a) => ({ ...a })),
-        parentNoteIds: placesOf(noteId).map((b) => b.parentNoteId),
-        parentBranchIds: placesOf(noteId).map((b) => b.branchId),
-        childNoteIds: childrenOf(noteId).map((b) => b.noteId),
+      return view(noteId)
+    },
+    async searchSubtree(noteId) {
+      calls.push('searchSubtree')
+      must(noteId)
+      const found = []
+      const walk = (id) => {
+        if (found.includes(id)) return
+        found.push(id)
+        for (const child of childrenOf(id)) walk(child.noteId)
       }
+      walk(noteId)
+      return found.map(view)
+    },
+    async getContent(noteId) {
+      calls.push('getContent')
+      return must(noteId).content
     },
     async createNote({ parentNoteId, title, content = '', notePosition }) {
       calls.push('createNote')
       must(parentNoteId)
       const noteId = newId('n')
-      notes.set(noteId, { noteId, title, content, attributes: [] })
+      notes.set(noteId, touched({ noteId, title, content, attributes: [] }))
       const branch = addPlace(noteId, parentNoteId, notePosition)
       return { note: { noteId, title }, branch: { ...branch } }
     },
     async setTitle(noteId, title) {
       calls.push('setTitle')
-      must(noteId).title = title
+      touched(must(noteId)).title = title
     },
     async setContent(noteId, html) {
       calls.push('setContent')
-      must(noteId).content = html
+      touched(must(noteId)).content = html
     },
     async deleteNote(noteId) {
       calls.push('deleteNote')
@@ -82,11 +115,11 @@ export function fakeTrilium() {
     },
     async addLabel(noteId, name, value) {
       calls.push('addLabel')
-      must(noteId).attributes.push({ attributeId: newId('a'), noteId, type: 'label', name, value })
+      must(noteId).attributes.push({ attributeId: newId('a'), noteId, type: 'label', name, value, utcDateModified: stamp() })
     },
     async setAttributeValue(attributeId, value) {
       calls.push('setAttributeValue')
-      for (const note of notes.values()) for (const a of note.attributes) if (a.attributeId === attributeId) a.value = value
+      for (const note of notes.values()) for (const a of note.attributes) if (a.attributeId === attributeId) Object.assign(a, { value, utcDateModified: stamp() })
     },
     async deleteAttribute(attributeId) {
       calls.push('deleteAttribute')

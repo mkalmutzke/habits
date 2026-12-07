@@ -85,6 +85,14 @@ export function triliumClient({ server, token, fetch: fetchFn = fetch }) {
   return {
     appInfo: async () => (await call('app-info')).json(),
     getNote: async (noteId) => (await call(`notes/${id(noteId)}`)).json(),
+    // every note below a note (and the note itself) in one call; archived
+    // notes count too. Children come in their order (childNoteIds).
+    searchSubtree: async (noteId) => {
+      const query = new URLSearchParams({ search: 'note.noteId != ""', ancestorNoteId: id(noteId), includeArchivedNotes: 'true', limit: '100000' })
+      const body = await (await call(`notes?${query}`)).json()
+      return Array.isArray(body?.results) ? body.results : []
+    },
+    getContent: async (noteId) => (await call(`notes/${id(noteId)}/content`, { headers: { Accept: 'text/html' } })).text(),
     // → { note, branch }
     createNote: async ({ parentNoteId, title, content = '', notePosition }) =>
       (await send('POST', 'create-note', { parentNoteId: id(parentNoteId), title, type: 'text', content, notePosition })).json(),

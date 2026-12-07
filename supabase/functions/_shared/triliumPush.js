@@ -10,6 +10,7 @@
 // belong to no app item are deleted too. A run stops at `deadline` (Edge
 // Functions have a time limit) and the next run continues.
 
+import { htmlToText, stateOfNode } from './triliumState.js'
 import { MANAGED_LABELS, ROOT, fingerprint, linkKey, planPush } from './triliumTree.js'
 
 const branchId = (parentNoteId, noteId) => `${parentNoteId}_${noteId}`
@@ -28,13 +29,14 @@ async function syncLabels(trilium, note, labels) {
 }
 
 // → { stored, removed, changes, finished, remaining }
-//   stored:  links to save ({ kind, app_id, note_id, fingerprint })
+//   stored:  links to save ({ kind, app_id, note_id, fingerprint, state })
 //   removed: note IDs whose links go
-export async function pushTree({ trilium, rootNoteId, desired, links, mode = 'root', deadline = Infinity, now = Date.now }) {
+//   contents: the text of notes already read in this run (noteId → html)
+export async function pushTree({ trilium, rootNoteId, desired, links, mode = 'root', deadline = Infinity, now = Date.now, contents = new Map() }) {
   await trilium.getNote(rootNoteId) // not-found → "Root note not found": nothing is written
   const progress = { stored: [], removed: [] }
   try {
-    return await writeTree({ trilium, rootNoteId, desired, links, mode, deadline, now, progress })
+    return await writeTree({ trilium, rootNoteId, desired, links, mode, deadline, now, progress, contents })
   } catch (error) {
     // what was written before the error is kept, so the next run doesn't write it twice
     if (error && typeof error === 'object') error.partial = progress
@@ -42,7 +44,7 @@ export async function pushTree({ trilium, rootNoteId, desired, links, mode = 'ro
   }
 }
 
-async function writeTree({ trilium, rootNoteId, desired, links, mode, deadline, now, progress }) {
+async function writeTree({ trilium, rootNoteId, desired, links, mode, deadline, now, progress, contents }) {
   const plan = planPush(desired, links)
   const toCreate = new Set(plan.create.map((node) => node.key))
   const toUpdate = new Map(plan.update.map((item) => [item.node.key, item.noteId]))
@@ -72,11 +74,15 @@ async function writeTree({ trilium, rootNoteId, desired, links, mode, deadline, 
         if (error?.code !== 'not-found') throw error
       }
       if (!note) {
-        // deleted in Trilium: written again (part 3 will treat this as a delete)
+        // gone in Trilium although the item stays in the app: written again
         create = true
       } else {
         if (note.title !== node.title) await trilium.setTitle(noteId, node.title)
-        if (node.content !== null) await trilium.setContent(noteId, node.content)
+        // the text only when it says something else: formatting done in Trilium stays
+        if (node.content !== null) {
+          const current = contents.get(noteId) ?? (await trilium.getContent(noteId))
+          if (htmlToText(current) !== htmlToText(node.content)) await trilium.setContent(noteId, node.content)
+        }
         await syncLabels(trilium, note, node.labels)
         if ((note.parentNoteIds ?? []).includes(parentNoteId)) {
           await trilium.setPosition(branchId(parentNoteId, noteId), node.position)
@@ -102,7 +108,7 @@ async function writeTree({ trilium, rootNoteId, desired, links, mode, deadline, 
       for (const [name, value] of Object.entries(node.labels)) await trilium.addLabel(noteId, name, value)
       noteOf.set(node.key, noteId)
     }
-    stored.push({ kind: node.kind, app_id: node.appId, note_id: noteId, fingerprint: fingerprint(node) })
+    stored.push({ kind: node.kind, app_id: node.appId, note_id: noteId, fingerprint: fingerprint(node), state: stateOfNode(node) })
     changes++
   }
 

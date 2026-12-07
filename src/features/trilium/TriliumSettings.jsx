@@ -55,7 +55,7 @@ function TriliumSettings({ trilium }) {
         {connection?.enabled && connection.root_note_id && <SyncActions connection={connection} syncNow={syncNow} resyncAll={resyncAll} disabled={!online} />}
       </div>
       <div className="settings-hint trilium-help">
-        <p>How it looks in Trilium: under the root note, each group is a note, its lists are notes inside it, then tasks, then steps. Lists without a group go under “Ungrouped”, tasks without a list under “No list”. Move a task into its list’s “✓ Done” note to tick it off.</p>
+        <p>How it looks in Trilium: under the root note, each group is a note, its lists are notes inside it, then tasks, then steps. Lists without a group go under “Ungrouped”, tasks without a list under “No list”. Move a task into its list’s “✓ Done” note to tick it off. A note you add in Trilium becomes a group, list, task or step by its level; deleting it there deletes it here – unless it was changed here since.</p>
       </div>
     </SettingsSection>
   )
