@@ -32,6 +32,9 @@ export function htmlToText(html) {
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/(p|li|h[1-6]|div|blockquote|pre|tr)>/gi, '\n')
     .replace(/<[^>]*>/g, '')
+    // a broken tag ("<p" without its ">") leaves nothing behind; a "<" typed
+    // as text arrives as "&lt;" and is decoded only afterwards
+    .replace(/[<>]/g, '')
     .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+\d*);/gi, (match, name) => {
       if (name[0] === '#') {
         const code = name[1] === 'x' || name[1] === 'X' ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10)

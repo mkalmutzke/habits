@@ -1185,3 +1185,24 @@ npm run lint
 **Still to do (owner, at release):** on `habits-test`, then production: `npx supabase db push` (4 migrations, all additive) and `npx supabase functions deploy trilium-sync`; then the merge into `main`; then in the live app Settings → Trilium sync with an ETAPI token from Trilium; tag `v4.0.0`.
 **Issues & fixes:** The local stack was stuck after the session pause – restarted (`supabase stop --no-backup`, `db:start`).
 **Commit:** `chore: version 4.0.0 (Step 39)`
+
+### Step 40 – Fix: Trilium text leaves no tag pieces (CodeQL, release PR #27)
+**Date:** 2026-12-07 16:10
+**Request:** Found by GitHub's security scan (CodeQL) on the release PR #27: "Incomplete multi-character sanitization" in `htmlToText`.
+**Why:** `htmlToText` turns a note's HTML from Trilium into plain text for the task's notes. It removed tags in one pass, so broken HTML like `<p>open <script` could leave a piece of a tag in the text. In this app that was not exploitable – notes are only ever shown as text (no HTML is inserted anywhere), and what is written back to Trilium is escaped – but text that comes from outside should never carry tag pieces. Now any `<` or `>` left after removing tags is dropped too. A `<` you type as text in Trilium is stored there as `&lt;` and only decoded afterwards, so "Ask for <price>" still comes through.
+
+**Commands run:**
+```bash
+npx vitest run supabase/functions/_shared     # 122 passed (new: broken HTML leaves no < or >)
+docker start trilium-test && node scripts/trilium-local.mjs && npm run test:trilium   # 17 passed (the container had stopped during the pause)
+npm run lint
+```
+
+**Files changed:**
+- `supabase/functions/_shared/triliumState.js` – modified: drop leftover `<` / `>` after removing tags.
+- `supabase/functions/_shared/triliumState.test.js` – modified: broken and nested tags leave nothing behind.
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** The security scan's finding is fixed; the release PR #27 picks it up through `release/v4.0`. No database change – the owner's "db done" still holds.
+**Issues & fixes:** None.
+**Commit:** `fix: Trilium text keeps no tag pieces (Step 40)`
