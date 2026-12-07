@@ -1162,3 +1162,26 @@ npm run lint && npm test && npm run test:trilium && npm run build && npm audit -
 **Result:** With the sync on, your to-dos stay in step with Trilium without pressing anything. All four parts of the Trilium sync are built; v4.0 is ready for the release check (needs the owner's OK and a test against notes.mkalmutzke.com).
 **Issues & fixes:** (1) A name was declared twice in the merge code (`deletes`) – renamed. (2) Docker had stopped during the pause – restarted, then the local stack.
 **Commit:** `feat: Trilium sync runs by itself, with a safety brake (Step 38)`
+
+### Step 39 – v4.0.0: version bump and release pull request
+**Date:** 2026-12-07 15:40
+**Request:** Owner: "prepare the release and let me know when and what steps I need to execute."
+**Why:** Parts 1–4 of the Trilium sync (Steps 34–38) are in `release/v4.0`, so the version becomes 4.0.0. As with v3.9: this bump goes by pull request into `release/v4.0`, then a release pull request `release/v4.0` → `main` is opened. It is merged only after the owner has run the four new migrations and deployed the new Edge Function `trilium-sync` on `habits-test` and production – the new app calls `connect_trilium` and `trilium-sync`, which don't exist before that.
+
+**Commands run:**
+```bash
+npm version 4.0.0 --no-git-tag-version
+npx vitest run src/features/about                 # 3 passed
+npx playwright test --trace off e2e/shell.spec.js  # 6 passed ("Version 4.0.0")
+npm run lint
+```
+
+**Files changed:**
+- `package.json`, `package-lock.json` – modified: version 4.0.0.
+- `src/features/about/AboutPage.test.jsx`, `e2e/shell.spec.js` – modified: expect "Version 4.0.0".
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** Pull request into `release/v4.0`, then the release pull request into `main`.
+**Still to do (owner, at release):** on `habits-test`, then production: `npx supabase db push` (4 migrations, all additive) and `npx supabase functions deploy trilium-sync`; then the merge into `main`; then in the live app Settings → Trilium sync with an ETAPI token from Trilium; tag `v4.0.0`.
+**Issues & fixes:** The local stack was stuck after the session pause – restarted (`supabase stop --no-backup`, `db:start`).
+**Commit:** `chore: version 4.0.0 (Step 39)`
