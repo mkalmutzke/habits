@@ -1045,3 +1045,46 @@ npx playwright test e2e/trilium.spec.js --trace off
 **Result:** Unit tests (356) without unhandled errors, lint, build and the high-level audit pass locally; the Trilium end-to-end test passes.
 **Issues & fixes:** See Why.
 **Commit:** `fix: Trilium form after Save; cross-spawn security update (Step 35)`
+
+### Step 36 – Trilium sync, part 2: writing the to-do tree into Trilium
+**Date:** 2026-12-07 11:05
+**Request:** Owner: "go ahead and start building" – part 2 of the Trilium sync (design Step 33).
+**Why:** The app can now write the whole to-do tree into the root note and keep it up to date: Settings → Trilium sync → **Sync now**, and **Resync everything…** (with the design's warning). Changes made *in Trilium* are not read yet – that is part 3, and v4.0 goes live only after parts 3 and 4. Decisions:
+- **Links + fingerprints:** a private table (`private.trilium_links`) remembers which Trilium note belongs to which group, list, task or step, and a short sum ("fingerprint") of what was last written. A run only touches notes whose fingerprint changed, so a sync with no changes makes a single call to Trilium. Alternative – comparing every note with Trilium on each run – would take hundreds of calls each time.
+- **The tree** is built by plain functions (`_shared/triliumTree.js`): groups → lists → open tasks → steps; each list's "✓ Done" note last, holding tasks done in the last 7 days; "Ungrouped" with "No list" first. Details become labels (`#important`, `#due=…`, `#repeat=weekly/2/mon,thu`, `#color=…`, `#done` on steps); the check boxes are Trilium icons. The design's `#emoji` label was dropped: lists lost their emoji in v3.1.
+- **Writing** (`_shared/triliumPush.js`): parents first; a moved item keeps its note (new place first, then the old one goes, so the note isn't deleted on the way); the owner's own labels stay; a note deleted in Trilium is written again (part 3 will treat that as a delete). A run stops after ~100 s (Edge Functions may run 150 s) and the next continues; if Trilium fails halfway, what was written is still recorded, so nothing is written twice. Only one run per user at a time (`claim_trilium_run`).
+- **Resync everything** makes the tree match the app: notes under the root that belong to nothing in the app are removed from the tree (a clone elsewhere in Trilium stays; Trilium keeps deleted notes). Notes below steps stay – they are not part of the tree. A **new root** keeps what is already in that note (part 3 takes it into the app).
+- **Tested against a real Trilium:** the same seven scenarios run against an in-memory Trilium (every `npm test`) and against a real Trilium 0.108 in Docker (`npm run test:trilium`, new CI job "Trilium sync (real Trilium in Docker)"). Before writing code, the Web API's behaviour was checked by hand on that Trilium (branch IDs, order, moving, deleting). The local Trilium gets a throwaway password and its token stays in the ignored file `.trilium-local`.
+- No new npm packages; one new Docker image in CI: `triliumnext/trilium:v0.108.0` (pinned).
+
+**Commands run:**
+```bash
+dockerd &                                   # Docker had stopped while the session was paused
+docker pull triliumnext/trilium:latest
+docker run -d --name trilium-test -p 8080:8080 triliumnext/trilium:latest
+node scratchpad/probe.mjs                   # checked ETAPI behaviour by hand (not committed)
+node scripts/trilium-local.mjs              # fresh local Trilium for the tests
+npm run test:trilium                        # 7 scenarios against the real Trilium – pass
+npx vitest run supabase/functions/_shared/  # 107 – pass
+npx supabase stop --no-backup && npm run db:start
+npm run test:db                             # 21 files, 272 tests – pass
+npx playwright test --trace off             # 82 – pass
+npm run lint && npm test && npm run build && npm audit --audit-level=high
+```
+
+**Files changed:**
+- `supabase/migrations/20261207110000_v4_0_trilium_push.sql` – created: `private.trilium_links`, columns `push_mode`, `push_remaining`, `run_started_at`; functions `trilium_todo_tree`, `trilium_links_of`, `store_trilium_links`, `claim_trilium_run`, `finish_trilium_run`, `request_trilium_resync`; `store_trilium_root` now clears the links; `trilium_jobs` also returns `push_mode`.
+- `supabase/tests/database/21_trilium_push.test.sql` – created (17 checks).
+- `supabase/functions/_shared/triliumTree.js` + `.test.js` – created: the wanted tree, labels, fingerprints, the plan.
+- `supabase/functions/_shared/triliumPush.js` + `.test.js` – created: writing the tree.
+- `supabase/functions/_shared/triliumPushScenarios.js`, `triliumFixtures.js`, `triliumFake.js` – created: shared test scenarios and data, the in-memory Trilium (tests only).
+- `supabase/functions/_shared/triliumPush.real.js`, `vitest.trilium.config.js`, `scripts/trilium-local.mjs` – created: the real-Trilium tests.
+- `supabase/functions/_shared/trilium.js` – modified: create, rename, text, labels, move, order, delete.
+- `supabase/functions/trilium-sync/index.ts` – modified: action `sync`.
+- `src/features/trilium/SyncActions.jsx` – created; `useTrilium.js`, `TriliumSettings.jsx`, `trilium.js`, `TriliumSettings.test.jsx` – modified (Sync now, Resync everything, status of a long first write).
+- `e2e/trilium.spec.js` – modified: Sync now with Trilium unreachable (error shown, run released), Resync asks first.
+- `.github/workflows/ci.yml` – modified: new job with a real Trilium. `package.json` – script `test:trilium`. `.gitignore` – `.trilium-local`.
+
+**Result:** With the sync on, Sync now writes groups, lists, tasks and steps into the root note and keeps them up to date from the app. Not live yet (v4.0 release after part 4).
+**Issues & fixes:** (1) The migration first failed: lists have had no emoji since v3.1 – the label was dropped. (2) A database test read the status table with server rights, which on purpose has no read access – it now reads as the database owner. (3) Two test expectations were miscounted (the deadline test lets 6 notes through, not 5) – the tests were wrong, not the code. (4) An end-to-end test found two "status" areas on the page – it now targets the Trilium one. (5) The whole chain Edge Function → Trilium over https can't run locally (the function only allows https) – covered by the real-Trilium tests of the writing code plus the unreachable-server test of the function; the owner checks it against the real Trilium at release.
+**Commit:** `feat: write the to-do tree into Trilium (Step 36)`

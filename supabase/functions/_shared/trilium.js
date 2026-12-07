@@ -63,12 +63,53 @@ export function triliumClient({ server, token, fetch: fetchFn = fetch }) {
     throw new TriliumError('server', `HTTP ${response.status}`)
   }
 
+  const send = (method, path, body) => call(path, { method, body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } })
+  const id = (value) => {
+    if (!NOTE_ID.test(value)) throw new TriliumError('not-found')
+    return value
+  }
+  // a branch ID is "<parent note>_<note>"; attribute IDs look like note IDs
+  const branch = (value) => {
+    if (!/^[A-Za-z0-9_]{4,80}$/.test(value)) throw new TriliumError('not-found')
+    return value
+  }
+  // deleting something that is gone already is fine
+  const gone = async (promise) => {
+    try {
+      await promise
+    } catch (error) {
+      if (!(error instanceof TriliumError && error.code === 'not-found')) throw error
+    }
+  }
+
   return {
     appInfo: async () => (await call('app-info')).json(),
-    getNote: async (noteId) => {
-      if (!NOTE_ID.test(noteId)) throw new TriliumError('not-found')
-      return (await call(`notes/${noteId}`)).json()
+    getNote: async (noteId) => (await call(`notes/${id(noteId)}`)).json(),
+    // → { note, branch }
+    createNote: async ({ parentNoteId, title, content = '', notePosition }) =>
+      (await send('POST', 'create-note', { parentNoteId: id(parentNoteId), title, type: 'text', content, notePosition })).json(),
+    setTitle: async (noteId, title) => {
+      await send('PATCH', `notes/${id(noteId)}`, { title })
     },
+    setContent: async (noteId, html) => {
+      await call(`notes/${id(noteId)}/content`, { method: 'PUT', body: html, headers: { 'Content-Type': 'text/plain' } })
+    },
+    deleteNote: (noteId) => gone(call(`notes/${id(noteId)}`, { method: 'DELETE' })),
+    addLabel: async (noteId, name, value) => {
+      await send('POST', 'attributes', { noteId: id(noteId), type: 'label', name, value })
+    },
+    setAttributeValue: async (attributeId, value) => {
+      await send('PATCH', `attributes/${id(attributeId)}`, { value })
+    },
+    deleteAttribute: (attributeId) => gone(call(`attributes/${id(attributeId)}`, { method: 'DELETE' })),
+    // places the note (also) under a parent; with an existing branch only its order changes
+    addBranch: async (noteId, parentNoteId, notePosition) => {
+      await send('POST', 'branches', { noteId: id(noteId), parentNoteId: id(parentNoteId), notePosition })
+    },
+    setPosition: async (branchId, notePosition) => {
+      await send('PATCH', `branches/${branch(branchId)}`, { notePosition })
+    },
+    deleteBranch: (branchId) => gone(call(`branches/${branch(branchId)}`, { method: 'DELETE' })),
   }
 }
 

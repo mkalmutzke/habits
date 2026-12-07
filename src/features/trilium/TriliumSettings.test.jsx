@@ -15,6 +15,8 @@ function setup(connection) {
     test: vi.fn(async () => ({ ok: true })),
     setRoot: vi.fn(async () => ({ ok: true, title: 'New todos' })),
     setEnabled: vi.fn(),
+    syncNow: vi.fn(async () => ({ ok: true, changes: 3, finished: true })),
+    resyncAll: vi.fn(async () => ({ ok: true, changes: 14, finished: true })),
   }
   render(<TriliumSettings trilium={trilium} />)
   return trilium
@@ -82,6 +84,35 @@ describe('TriliumSettings', () => {
   })
 })
 
+describe('TriliumSettings – syncing (part 2)', () => {
+  beforeEach(resetSectionMemory)
+
+  it('has no sync buttons while the sync is off', async () => {
+    setup(connected)
+    await open()
+    expect(screen.queryByRole('button', { name: 'Sync now' })).not.toBeInTheDocument()
+  })
+
+  it('Sync now writes the to-dos into Trilium', async () => {
+    const trilium = setup({ ...connected, enabled: true })
+    await open()
+    await userEvent.click(screen.getByRole('button', { name: 'Sync now' }))
+    expect(trilium.syncNow).toHaveBeenCalledTimes(1)
+  })
+
+  it('Resync everything warns first; Cancel does nothing', async () => {
+    const trilium = setup({ ...connected, enabled: true })
+    await open()
+    await userEvent.click(screen.getByRole('button', { name: 'Resync everything…' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('The Trilium tree under “Todos” will be made to match the app exactly.')
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(trilium.resyncAll).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Resync everything…' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Resync everything' }))
+    expect(trilium.resyncAll).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('statusLine', () => {
   const now = new Date(2026, 11, 7, 14, 30)
   it('says what is missing, then the last sync', () => {
@@ -91,5 +122,7 @@ describe('statusLine', () => {
     expect(statusLine({ ...connected, enabled: true })).toBe('Waiting for the first sync')
     expect(statusLine({ ...connected, enabled: true, last_sync_at: new Date(2026, 11, 7, 14, 5).toISOString(), last_change_count: 3 }, now)).toBe('Last synced today 14:05 · 3 changes')
     expect(statusLine({ ...connected, enabled: true, last_error: 'Trilium not reachable' })).toBe('Trilium not reachable')
+    expect(statusLine({ ...connected, enabled: true, full_push_pending: true, push_remaining: 0 })).toBe('Your to-dos are written into Trilium at the next sync')
+    expect(statusLine({ ...connected, enabled: true, full_push_pending: true, push_remaining: 120 })).toBe('Writing your to-dos into Trilium – 120 left, continues at the next sync')
   })
 })

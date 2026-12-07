@@ -5,16 +5,17 @@ import SettingsSection from '../settings/SettingsSection.jsx'
 import SwitchRow from '../settings/SwitchRow.jsx'
 import RootForm from './RootForm.jsx'
 import ServerForm from './ServerForm.jsx'
+import SyncActions from './SyncActions.jsx'
 import { statusLine } from './trilium.js'
 import './trilium.css'
 
 // v4.0 (owner, design "Trilium sync"): Settings → Trilium sync – the server
 // and ETAPI token, the root note for the to-do tree, the on/off switch and
-// the status. Sync now and Resync everything come with the sync itself.
+// the status, Sync now and Resync everything (part 2).
 function TriliumSettings({ trilium }) {
   const online = useOnline()
   const toast = useToast()
-  const { connection, connect, setRoot, test, setEnabled } = trilium
+  const { connection, connect, setRoot, test, setEnabled, syncNow, resyncAll } = trilium
   const [testing, setTesting] = useState(false)
 
   async function handleConnect(values) {
@@ -51,6 +52,7 @@ function TriliumSettings({ trilium }) {
             {testing ? 'Checking the connection…' : statusLine(connection)}
           </p>
         </div>
+        {connection?.enabled && connection.root_note_id && <SyncActions connection={connection} syncNow={syncNow} resyncAll={resyncAll} disabled={!online} />}
       </div>
       <div className="settings-hint trilium-help">
         <p>How it looks in Trilium: under the root note, each group is a note, its lists are notes inside it, then tasks, then steps. Lists without a group go under “Ungrouped”, tasks without a list under “No list”. Move a task into its list’s “✓ Done” note to tick it off.</p>
