@@ -1088,3 +1088,45 @@ npm run lint && npm test && npm run build && npm audit --audit-level=high
 **Result:** With the sync on, Sync now writes groups, lists, tasks and steps into the root note and keeps them up to date from the app. Not live yet (v4.0 release after part 4).
 **Issues & fixes:** (1) The migration first failed: lists have had no emoji since v3.1 – the label was dropped. (2) A database test read the status table with server rights, which on purpose has no read access – it now reads as the database owner. (3) Two test expectations were miscounted (the deadline test lets 6 notes through, not 5) – the tests were wrong, not the code. (4) An end-to-end test found two "status" areas on the page – it now targets the Trilium one. (5) The whole chain Edge Function → Trilium over https can't run locally (the function only allows https) – covered by the real-Trilium tests of the writing code plus the unreachable-server test of the function; the owner checks it against the real Trilium at release.
 **Commit:** `feat: write the to-do tree into Trilium (Step 36)`
+
+### Step 37 – Trilium sync, part 3: both ways
+**Date:** 2026-12-07 12:40
+**Request:** Owner: "go ahead and start building" – part 3 of the Trilium sync (design Step 33): what is changed in Trilium comes into the app.
+**Why:** Until now the app only wrote into Trilium. Now each sync first reads the tree in Trilium and brings its changes into the app, then writes the app's tree into Trilium as before. **Resync everything** stays one-way (Trilium is made to match the app). Decisions:
+- **Three-way compare:** for every link the sync now stores the **base** – title, place, labels and text as both sides had them after the last sync. A field that differs from the base was changed on that side. Changed on one side → that side's value is taken. Changed on both → **the later change wins** (the app's `updated_at` against the note's time in Trilium), as the owner decided. Without a base you can't tell "changed in Trilium" from "changed in the app", so this was the only way to honour "latest wins" per field.
+- **What a note is** comes from its level and parent (design): level 1 group, 2 list, 3 task, 4 step (or a done task inside "✓ Done"), 5 step of a done task; deeper notes belong to the owner and are left alone. Moving a task into its list's **✓ Done** ticks it off – a repeating one gets its next task, computed by the same code as in the app (`repeatRule.js`, now shared by the app and the server); moving it out reopens it.
+- **New notes** in Trilium become new items; their labels (`#due`, `#important`, `#repeat`, `#color`, `#done`) are read; the sync then adds its own labels (`habitsId`, icon) and, for a new list, its ✓ Done note. After a **new root note**, notes that already carry a `habitsId` are linked to their item again instead of being made twice.
+- **Deleting:** a note deleted in Trilium deletes the item (a task is kept 10 days, as in the app) – **unless it was edited in the app since: edit beats delete**, the note is written again. The other way round too: an item deleted in the app comes back when its note was edited in Trilium. An item that stays keeps its parents (a task kept → its list stays).
+- **Order:** when notes were reordered in Trilium (or added or moved there), Trilium's order is taken for that parent; otherwise the app's.
+- **Text:** a task's text is read as plain lines (paragraphs, list items, line breaks). Formatting done in Trilium stays there: the sync only rewrites a note's text when the words differ. To keep a run cheap, text is fetched only for notes whose text changed (Trilium's `blobId`).
+- **One database call** (`apply_trilium_changes`) applies all of a run's changes together; every change only touches the user's own rows. Links of items made from new notes are stored before writing into Trilium, so even a failed run never makes them twice.
+- Tested like part 2: 10 two-way scenarios run against the in-memory Trilium and against the real Trilium in Docker (same CI job). No new packages.
+
+**Commands run:**
+```bash
+node scratchpad/probe3.mjs                  # checked by hand: search of a subtree, text → note time + blobId, a move keeps the note time (not committed)
+npx vitest run supabase/functions/_shared   # 120 – pass
+node scripts/trilium-local.mjs && npm run test:trilium   # 17 against the real Trilium – pass
+npm run db:reset                            # local database only (CLI not linked to a cloud project)
+npm run test:db                             # 22 files, 286 tests – pass
+npx supabase stop --no-backup && npm run db:start   # reminder/briefs e2e tests need a fresh stack after a reset
+npx playwright test --trace off             # 74 passed, 9 failed on the stale stack; those 7 files again after the restart: 21 passed
+npm run lint && npm test && npm run build && npm audit --audit-level=high
+```
+
+**Files changed:**
+- `supabase/migrations/20261207120000_v4_0_trilium_two_way.sql` – created: links get `state` (the base) and `blob_id`; `trilium_links_of` / `store_trilium_links` carry them; `trilium_todo_tree` also returns the user's `today`; new `apply_trilium_changes`.
+- `supabase/tests/database/22_trilium_two_way.test.sql` – created (14 checks, incl. another user's task is never touched).
+- `supabase/functions/_shared/repeatRule.js` – created: the next date of a repeating task, moved here from the app; `src/features/todos/repeat.js` – modified: uses it.
+- `supabase/functions/_shared/triliumState.js` + `.test.js` – created: the comparable state of an item, Trilium text → plain lines, repeat labels → rules.
+- `supabase/functions/_shared/triliumRead.js` – created: reads the tree in Trilium.
+- `supabase/functions/_shared/triliumMerge.js` – created: the three-way compare and the changes for the app.
+- `supabase/functions/_shared/triliumSync.js` – created: one run (read → merge → apply → write).
+- `supabase/functions/_shared/triliumSyncScenarios.js`, `triliumSync.test.js`, `triliumSync.real.js` – created: the two-way scenarios (in memory and real Trilium); `triliumFixtures.js` – modified: an in-memory database side; `triliumFake.js` – modified: search, text, times.
+- `supabase/functions/_shared/trilium.js` – modified: `searchSubtree`, `getContent`. `triliumPush.js` – modified: stores the base, keeps Trilium's formatting.
+- `supabase/functions/trilium-sync/index.ts` – modified: `sync` runs both ways.
+- `src/features/trilium/TriliumSettings.jsx` – modified: the help text explains adding and deleting in Trilium.
+
+**Result:** Sync now works both ways: add, rename, tick off, move, reorder or delete groups, lists, tasks and steps in either place. Not live yet (v4.0 after part 4: the automatic sync every few minutes and the safety brake for many deletions).
+**Issues & fixes:** (1) Two test expectations were wrong, not the code: the next date of "every 2 weeks, Mon + Thu" ticked off on a Thursday is the Monday two weeks on (21 Dec), as in the app; a task deleted with its list is marked deleted, not removed. (2) After the local database reset, 9 end-to-end tests (briefs, reminders, Garmin, servers, calendars, Trilium) failed until the local stack was restarted – known from Step 34. (3) A two-way edge stays open by design: if both sides changed the same field and the following write into Trilium fails, the next run may let the Trilium value win.
+**Commit:** `feat: sync the to-dos both ways with Trilium (Step 37)`

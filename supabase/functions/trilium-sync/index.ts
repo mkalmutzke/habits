@@ -3,15 +3,15 @@
 //   { action: 'test' }                 can Trilium be reached with the saved token?
 //   { action: 'set-root', note: '…' }  check a pasted note link or ID and store it
 //                                      as the root of the to-do tree
-//   { action: 'sync' }                 write the to-do tree from the app into
-//                                      Trilium (part 2; both ways from part 3)
+//   { action: 'sync' }                 sync both ways: Trilium's changes into the
+//                                      app, then the app's tree into Trilium (part 3);
+//                                      Resync everything only writes into Trilium
 // Called by the signed-in app only (the scheduler comes in part 4). Logs only
 // counts and short reasons – never the token or note contents.
 import { db, userFromToken } from '../_shared/admin.ts'
 import { corsHeaders } from '../_shared/cors.ts'
 import { noteIdFromInput, triliumClient, TriliumError, triliumErrorText } from '../_shared/trilium.js'
-import { pushTree } from '../_shared/triliumPush.js'
-import { desiredTree } from '../_shared/triliumTree.js'
+import { syncRun } from '../_shared/triliumSync.js'
 
 // Edge Functions may run 150 seconds: a run stops writing after 100 and the
 // next one continues
@@ -21,10 +21,15 @@ const json = (body: Record<string, unknown>, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 
 type Job = { user_id: string; server_url: string; token: string; root_note_id: string | null; full_push_pending: boolean; push_mode: string }
-type Written = { stored: unknown[]; removed: string[] }
+type Links = { links: unknown[]; removed: string[] }
 
-const saveLinks = (userId: string, written: Written) =>
-  db.rpc('store_trilium_links', { for_user: userId, links: written.stored, removed: written.removed })
+// the database side of a run (see _shared/triliumSync.js)
+const appOf = (userId: string) => ({
+  load: () => db.rpc('trilium_todo_tree', { for_user: userId }),
+  links: async () => (await db.rpc('trilium_links_of', { for_user: userId })) ?? [],
+  apply: (ops: unknown[]) => db.rpc('apply_trilium_changes', { for_user: userId, changes: ops }),
+  saveLinks: ({ links, removed }: Links) => db.rpc('store_trilium_links', { for_user: userId, links, removed }),
+})
 
 async function sync(job: Job) {
   const userId = job.user_id
@@ -35,17 +40,12 @@ async function sync(job: Job) {
   const deadline = Date.now() + RUN_BUDGET_MS
   try {
     const trilium = triliumClient({ server: job.server_url, token: job.token })
-    const data = await db.rpc('trilium_todo_tree', { for_user: userId })
-    const links = (await db.rpc('trilium_links_of', { for_user: userId })) ?? []
     const mode = job.full_push_pending && job.push_mode === 'resync' ? 'resync' : 'root'
-    const result = await pushTree({ trilium, rootNoteId: job.root_note_id, desired: desiredTree(data), links, mode, deadline })
-    await saveLinks(userId, result)
+    const result = await syncRun({ trilium, rootNoteId: job.root_note_id, app: appOf(userId), mode, deadline })
     await db.rpc('finish_trilium_run', { for_user: userId, sync_error: null, change_count: result.changes, push_done: result.finished, remaining: result.remaining })
-    console.log(`trilium-sync: ${result.changes} changes, ${result.finished ? 'finished' : `${result.remaining} left`}`)
+    console.log(`trilium-sync: ${result.changes} changes (${result.fromTrilium} from Trilium), ${result.finished ? 'finished' : `${result.remaining} left`}`)
     return json({ ok: true, changes: result.changes, finished: result.finished, remaining: result.remaining })
   } catch (error) {
-    const partial = (error as { partial?: Written })?.partial
-    if (partial) await saveLinks(userId, partial).catch(() => {})
     const text = triliumErrorText(error)
     console.error(`trilium-sync: sync failed: ${error instanceof TriliumError ? error.code : error instanceof Error ? error.message.slice(0, 120) : 'error'}`)
     await db.rpc('finish_trilium_run', { for_user: userId, sync_error: text, change_count: null, push_done: false, remaining: null }).catch(() => {})
