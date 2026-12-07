@@ -1226,3 +1226,28 @@ docker start trilium-test && node scripts/trilium-local.mjs && npm run test:tril
 **Result:** Same behaviour; the code no longer uses the pattern CodeQL warns about. No database change – the owner's "db done" still holds.
 **Issues & fixes:** None.
 **Commit:** `fix: strip Trilium tags without regex (Step 41)`
+
+### Step 42 – Release v4.0.0: Trilium two-way sync is live
+**Date:** 2026-12-07 16:35
+**Request:** "Okay prepare the release and let me know when and what steps I need to execute." – the owner then applied the database changes ("db done") and reported the checks green.
+**Why:** v4.0 (Steps 37–41) syncs the app's to-dos both ways with the owner's Trilium notes. The database part (migrations and the `trilium-sync` Edge Function) went out first, run by the owner on `habits-test` and then on production; only after that may the app code go live, so the new screens never talk to a database that doesn't know them yet.
+
+**Commands run:**
+```bash
+gh api -X PUT repos/mkalmutzke/habits/pulls/29/merge -f merge_method=squash   # Step 41 fix into release/v4.0
+gh api -X PUT repos/mkalmutzke/habits/pulls/27/merge -f merge_method=merge    # release/v4.0 → main, all checks green incl. CodeQL
+git checkout -B claude/nifty-knuth-q6izpr origin/main                          # working branch starts again from main
+```
+Run by the owner before (on their computer, CLI linked to `habits-test`, then production):
+```bash
+npx supabase db push
+npx supabase functions deploy trilium-sync
+```
+
+**Files changed:**
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** v4.0.0 is live at https://habits.mkalmutzke.com (Vercel production deployment finished). Settings → Trilium sync: connect, pick a root note, switch on, "Sync now". The sync then runs by itself every 5 minutes and within a minute after a change in the app.
+**Still to do (owner):** create an ETAPI token in Trilium (Options → ETAPI) and enter it in Settings; tag the release (`git tag v4.0.0`); link the Supabase CLI back to `habits-test`. Emergency stop for the automatic runs: `select cron.unschedule('trilium-sync');` in the SQL editor.
+**Issues & fixes:** CodeQL flagged the HTML-to-text code twice on the release PR – fixed in Steps 40 and 41.
+**Commit:** `docs: release v4.0.0 (Step 42)`
