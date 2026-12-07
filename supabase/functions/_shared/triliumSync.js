@@ -8,6 +8,10 @@
 //   links()           → the stored links
 //   apply(ops)        apply_trilium_changes()
 //   saveLinks({ links, removed })   store_trilium_links()
+//
+// Safety brake (design): a run that would delete more than `maxDeletes`
+// items (in the app and in Trilium together) changes nothing and throws
+// TriliumBrake – unless the owner confirmed it (allowDeletes).
 
 import { mergeTrees } from './triliumMerge.js'
 import { pushTree } from './triliumPush.js'
@@ -15,8 +19,19 @@ import { readTree } from './triliumRead.js'
 import { FIELDS } from './triliumState.js'
 import { desiredTree } from './triliumTree.js'
 
+export const MAX_DELETES = 20
+
+export class TriliumBrake extends Error {
+  constructor(count) {
+    super(`brake: ${count} deletions`)
+    this.name = 'TriliumBrake'
+    this.code = 'brake'
+    this.count = count
+  }
+}
+
 // → { changes, fromTrilium, finished, remaining }
-export async function syncRun({ trilium, rootNoteId, app, mode = 'root', deadline = Infinity, now = Date.now, newId = () => crypto.randomUUID() }) {
+export async function syncRun({ trilium, rootNoteId, app, mode = 'root', deadline = Infinity, now = Date.now, newId = () => crypto.randomUUID(), maxDeletes = MAX_DELETES, allowDeletes = false }) {
   await trilium.getNote(rootNoteId) // not-found → "Root note not found": nothing changes
   let contents = new Map()
   let fromTrilium = 0
@@ -27,6 +42,7 @@ export async function syncRun({ trilium, rootNoteId, app, mode = 'root', deadlin
     const appKeys = new Set(desiredTree(data).filter((node) => FIELDS[node.kind]).map((node) => node.key))
     const read = await readTree({ trilium, rootNoteId, links, appKeys, newId })
     const merge = mergeTrees({ data, links, read, newId })
+    if (merge.deletes > maxDeletes && !allowDeletes) throw new TriliumBrake(merge.deletes)
     if (merge.ops.length) await app.apply(merge.ops)
     // stored before writing, so items made from new Trilium notes are never made twice
     const kept = new Set(merge.links.map((link) => link.note_id))

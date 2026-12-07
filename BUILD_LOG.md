@@ -1130,3 +1130,35 @@ npm run lint && npm test && npm run build && npm audit --audit-level=high
 **Result:** Sync now works both ways: add, rename, tick off, move, reorder or delete groups, lists, tasks and steps in either place. Not live yet (v4.0 after part 4: the automatic sync every few minutes and the safety brake for many deletions).
 **Issues & fixes:** (1) Two test expectations were wrong, not the code: the next date of "every 2 weeks, Mon + Thu" ticked off on a Thursday is the Monday two weeks on (21 Dec), as in the app; a task deleted with its list is marked deleted, not removed. (2) After the local database reset, 9 end-to-end tests (briefs, reminders, Garmin, servers, calendars, Trilium) failed until the local stack was restarted – known from Step 34. (3) A two-way edge stays open by design: if both sides changed the same field and the following write into Trilium fails, the next run may let the Trilium value win.
 **Commit:** `feat: sync the to-dos both ways with Trilium (Step 37)`
+
+### Step 38 – Trilium sync, part 4: runs by itself, with a safety brake
+**Date:** 2026-12-07 14:10
+**Request:** Owner: "okay go ahead" – part 4 of the Trilium sync (design Step 33): automatic sync and the safety brake.
+**Why:** Until now the sync only ran when you pressed **Sync now**. Now it runs by itself. Decisions:
+- **When:** every 5 minutes, and **within a minute after a change in the app**. A change marks the sync as "due" (a database trigger on the groups, lists, tasks and steps tables). The trigger only reacts to changes made by you in the app, not to the sync's own changes – otherwise each sync would cause the next one, forever.
+- **How:** the database's scheduler (pg_cron, like the reminders and calendars) looks every minute but only calls the Edge Function when a sync is actually due, so quiet minutes cost nothing. One call handles every due user one after the other within ~100 seconds; whatever is left goes in the next minute. A failed run (e.g. Trilium offline) is tried again after 5 minutes, not every minute.
+- **Safety brake** (owner: "more than 20 deletions per run need a Confirm"): a run that would delete more than 20 items – in the app and in Trilium together – changes **nothing** and waits. Settings → Trilium sync then says "The sync is waiting for you: it would delete N items" with a **Delete them and sync** button. If it was a mistake, undo it in Trilium (Recent changes) and the next sync goes ahead normally. A confirmation is used up by the next successful run. Done tasks leaving Trilium after 7 days don't count, and "Resync everything" (which already asks first) has no brake.
+- No new packages.
+
+**Commands run:**
+```bash
+dockerd &  && docker start trilium-test     # Docker had stopped while the session was paused
+npm run db:start && npm run db:reset        # local database only (CLI not linked to a cloud project)
+npm run test:db                             # 23 files – pass
+npx supabase stop --no-backup && npm run db:start   # fresh local stack after the reset (see Step 37)
+npx playwright test --trace off             # 83 – pass
+npm run lint && npm test && npm run test:trilium && npm run build && npm audit --audit-level=high
+```
+
+**Files changed:**
+- `supabase/migrations/20261207130000_v4_0_trilium_schedule.sql` – created: columns `sync_due`, `last_attempt_at`, `pending_deletes`, `allow_deletes`; the "due" triggers; `trilium_jobs_due`, `hold_trilium_run`, `confirm_trilium_deletes`; `claim_trilium_run`, `finish_trilium_run`, `trilium_jobs` updated; scheduler job `trilium-sync` (every minute, only when due).
+- `supabase/tests/database/23_trilium_schedule.test.sql` – created (14 checks).
+- `supabase/functions/_shared/triliumMerge.js`, `triliumSync.js` – modified: count deletions; the brake (`TriliumBrake`). `triliumSync.test.js` – modified: brake tests.
+- `supabase/functions/trilium-sync/index.ts` – modified: the scheduler's call (`scheduled`), the brake.
+- `src/features/trilium/SyncActions.jsx`, `useTrilium.js`, `trilium.js`, `TriliumSettings.jsx` – modified: the waiting-deletions warning and **Delete them and sync**; help text. `TriliumSettings.test.jsx` – modified.
+- `e2e/trilium.spec.js` – modified: a held sync shows the warning; confirming sets the permission for the next run.
+- `src/features/about/databaseTables.js` – modified: the new columns.
+
+**Result:** With the sync on, your to-dos stay in step with Trilium without pressing anything. All four parts of the Trilium sync are built; v4.0 is ready for the release check (needs the owner's OK and a test against notes.mkalmutzke.com).
+**Issues & fixes:** (1) A name was declared twice in the merge code (`deletes`) – renamed. (2) Docker had stopped during the pause – restarted, then the local stack.
+**Commit:** `feat: Trilium sync runs by itself, with a safety brake (Step 38)`

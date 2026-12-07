@@ -15,7 +15,7 @@ import './trilium.css'
 function TriliumSettings({ trilium }) {
   const online = useOnline()
   const toast = useToast()
-  const { connection, connect, setRoot, test, setEnabled, syncNow, resyncAll } = trilium
+  const { connection, connect, setRoot, test, setEnabled, syncNow, resyncAll, confirmDeletes } = trilium
   const [testing, setTesting] = useState(false)
 
   async function handleConnect(values) {
@@ -43,7 +43,7 @@ function TriliumSettings({ trilium }) {
         <div className="trilium-block">
           <SwitchRow
             label="Sync with Trilium"
-            hint="Your groups, lists, tasks and steps, both ways, every few minutes. The latest change wins."
+            hint="Your groups, lists, tasks and steps, both ways: every 5 minutes, and within a minute after a change here. The latest change wins."
             on={Boolean(connection?.enabled)}
             onToggle={() => setEnabled(!connection.enabled)}
             disabled={!online || !connection?.root_note_id}
@@ -52,7 +52,7 @@ function TriliumSettings({ trilium }) {
             {testing ? 'Checking the connection…' : statusLine(connection)}
           </p>
         </div>
-        {connection?.enabled && connection.root_note_id && <SyncActions connection={connection} syncNow={syncNow} resyncAll={resyncAll} disabled={!online} />}
+        {connection?.enabled && connection.root_note_id && <SyncActions connection={connection} syncNow={syncNow} resyncAll={resyncAll} confirmDeletes={confirmDeletes} disabled={!online} />}
       </div>
       <div className="settings-hint trilium-help">
         <p>How it looks in Trilium: under the root note, each group is a note, its lists are notes inside it, then tasks, then steps. Lists without a group go under “Ungrouped”, tasks without a list under “No list”. Move a task into its list’s “✓ Done” note to tick it off. A note you add in Trilium becomes a group, list, task or step by its level; deleting it there deletes it here – unless it was changed here since.</p>

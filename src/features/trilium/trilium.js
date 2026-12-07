@@ -16,6 +16,7 @@ export function statusLine(connection, now = new Date()) {
   if (connection.last_error) return connection.last_error
   if (!connection.root_note_id) return 'Choose the root note for your to-dos'
   if (!connection.enabled) return 'Sync is off'
+  if (connection.pending_deletes > 0) return `Waiting for you: the sync would delete ${connection.pending_deletes} ${connection.pending_deletes === 1 ? 'item' : 'items'}`
   if (connection.full_push_pending) {
     return connection.push_remaining > 0
       ? `Writing your to-dos into Trilium – ${connection.push_remaining} left, continues at the next sync`

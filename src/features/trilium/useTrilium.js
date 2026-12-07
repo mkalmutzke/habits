@@ -40,12 +40,12 @@ export function useTrilium() {
 
   // Writes the to-dos into Trilium now. A long first write runs in parts
   // (each at most ~100 s); this keeps going until it is finished.
-  // → { ok, changes, finished } or { ok: false, message }
+  // → { ok, changes, finished }, { ok, held: <deletions waiting> } or { ok: false, message }
   async function syncNow() {
     let changes = 0
     for (let part = 0; part < MAX_PARTS; part++) {
       const result = await call({ action: 'sync' })
-      if (!result.ok) return result
+      if (!result.ok || result.held) return result // held: the safety brake waits for a confirm
       changes += result.changes ?? 0
       if (result.finished) return { ok: true, changes, finished: true }
     }
@@ -60,9 +60,16 @@ export function useTrilium() {
     return syncNow()
   }
 
+  // Safety brake: the owner confirms the waiting deletions, then it syncs.
+  async function confirmDeletes() {
+    const { error } = await supabase.rpc('confirm_trilium_deletes')
+    if (error) return { ok: false, message: 'Couldn’t confirm – please try again.' }
+    return syncNow()
+  }
+
   function setEnabled(enabled) {
     if (connection) save(update('trilium_connection', { user_id: connection.user_id }, { enabled }))
   }
 
-  return { connection, loading: rows.loading, connect, setRoot, test, setEnabled, syncNow, resyncAll }
+  return { connection, loading: rows.loading, connect, setRoot, test, setEnabled, syncNow, resyncAll, confirmDeletes }
 }

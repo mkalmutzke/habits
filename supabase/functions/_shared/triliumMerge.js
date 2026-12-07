@@ -46,7 +46,7 @@ function mergeFields(kind, app, tri, base, appWins) {
   return merged
 }
 
-// → { ops, links, forget, changes }
+// → { ops, links, forget, changes, deletes }
 //   ops:    changes for apply_trilium_changes(), parents first
 //   links:  links to store ({ kind, app_id, note_id, fingerprint, state, blob_id }); fingerprint ''
 //           makes the following write correct the note in Trilium
@@ -183,9 +183,13 @@ export function mergeTrees({ data, links, read, newId }) {
     if (item.kind === 'done' && item.appId && !['both', 'app', 'keep', 'create', 'restore'].includes(plan.get(`list:${item.appId}`)?.action)) continue
     out.push({ kind: item.kind, app_id: item.appId, note_id: item.noteId, fingerprint: '', state: null, blob_id: null })
   }
-  return { ops, links: out, forget, changes: ops.length }
+  // for the safety brake: items deleted in the app, and notes the following
+  // write deletes in Trilium (done tasks leaving after 7 days don't count)
+  const deleteCount = deletesOps(ops) + [...plan.values()].filter((entry) => entry.action === 'drop' && !String(entry.base?.parent ?? '').startsWith('done:')).length
+  return { ops, links: out, forget, changes: ops.length, deletes: deleteCount }
 }
 
+const deletesOps = (ops) => ops.filter((op) => op.op.startsWith('delete_')).length
 const pick = (link) => ({ kind: link.kind, app_id: link.app_id, note_id: link.note_id, fingerprint: link.fingerprint, state: link.state ?? null, blob_id: link.blob_id ?? null })
 const stable = (list, compare) => list.map((item, index) => [item, index]).sort((a, b) => compare(a[0], b[0]) || a[1] - b[1]).map(([item]) => item)
 
