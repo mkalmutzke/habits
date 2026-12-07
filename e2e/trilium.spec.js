@@ -37,16 +37,18 @@ test('v4.0 Trilium: save server and token, the token stays private, an unreachab
   expect(axe.violations.map((violation) => `${violation.id}: ${violation.nodes.length}`)).toEqual([])
 })
 
-// What trilium-sync does after checking a root note in Trilium (server rights).
-async function storeRootAsServer(userId) {
+// What trilium-sync does with server rights.
+async function asServer(fn, args) {
   const stack = localStack()
-  const response = await fetch(`${stack.url}/rest/v1/rpc/store_trilium_root`, {
+  const response = await fetch(`${stack.url}/rest/v1/rpc/${fn}`, {
     method: 'POST',
     headers: { apikey: stack.admin, Authorization: `Bearer ${stack.admin}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ for_user: userId, note_id: 'aB3dE5fG7hJ9', note_title: 'Todos' }),
+    body: JSON.stringify(args),
   })
-  if (!response.ok) throw new Error(`store_trilium_root: ${response.status} ${await response.text()}`)
+  if (!response.ok) throw new Error(`${fn}: ${response.status} ${await response.text()}`)
 }
+// after checking a root note in Trilium
+const storeRootAsServer = (userId) => asServer('store_trilium_root', { for_user: userId, note_id: 'aB3dE5fG7hJ9', note_title: 'Todos' })
 
 test('v4.0 Trilium part 2: Sync now with Trilium unreachable explains it and releases the run', async ({ page }) => {
   const user = await createUser('trilium-sync')
@@ -75,4 +77,33 @@ test('v4.0 Trilium part 2: Sync now with Trilium unreachable explains it and rel
   await expect(page.getByRole('alert')).toContainText('will be made to match the app exactly')
   await page.getByRole('button', { name: 'Cancel' }).click()
   await expect(page.getByRole('button', { name: 'Sync now' })).toBeVisible()
+})
+
+test('v4.0 Trilium part 4: a sync that would delete many items waits for a confirm', async ({ page }) => {
+  const user = await createUser('trilium-brake')
+  await openSignedIn(page, user, '/#/settings')
+  await openSettingsSection(page, 'Trilium sync')
+  await page.getByLabel('Trilium server').fill('trilium.example.invalid')
+  await page.getByLabel('ETAPI token').fill('test-token-one')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByText('token saved ✓')).toBeVisible()
+  const [row] = (await restAs(user, 'trilium_connection?select=user_id')).body
+  await storeRootAsServer(row.user_id)
+  await page.reload()
+  await openSettingsSection(page, 'Trilium sync')
+  await page.getByRole('button', { name: 'Sync with Trilium' }).click()
+  await expect(page.getByRole('button', { name: 'Sync now' })).toBeVisible()
+
+  // a run found 34 deletions and stopped (what trilium-sync does then)
+  await asServer('hold_trilium_run', { for_user: row.user_id, delete_count: 34 })
+  await page.reload()
+  await openSettingsSection(page, 'Trilium sync')
+  await expect(page.getByRole('alert')).toContainText('The sync is waiting for you: it would delete 34 items')
+  await expect(page.locator('.trilium-block [role="status"]')).toHaveText('Waiting for you: the sync would delete 34 items')
+
+  // confirmed: the next run may delete (here it can't reach Trilium, so the deletions still wait)
+  await page.getByRole('button', { name: 'Delete them and sync' }).click()
+  await expect(page.locator('.trilium-error')).toContainText('Trilium not reachable', { timeout: 20_000 })
+  const [after] = (await restAs(user, 'trilium_connection?select=*')).body
+  expect(after).toMatchObject({ pending_deletes: 34, allow_deletes: true, run_started_at: null })
 })

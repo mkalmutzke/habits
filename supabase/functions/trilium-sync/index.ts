@@ -6,12 +6,15 @@
 //   { action: 'sync' }                 sync both ways: Trilium's changes into the
 //                                      app, then the app's tree into Trilium (part 3);
 //                                      Resync everything only writes into Trilium
-// Called by the signed-in app only (the scheduler comes in part 4). Logs only
-// counts and short reasons – never the token or note contents.
+//   { action: 'scheduled' }            the database scheduler (every minute, only when
+//                                      a sync is due): runs every due user's sync (part 4)
+// A run that would delete more than 20 items waits for the owner's Confirm in
+// Settings (safety brake). Logs only counts and short reasons – never the
+// token or note contents.
 import { db, userFromToken } from '../_shared/admin.ts'
 import { corsHeaders } from '../_shared/cors.ts'
 import { noteIdFromInput, triliumClient, TriliumError, triliumErrorText } from '../_shared/trilium.js'
-import { syncRun } from '../_shared/triliumSync.js'
+import { syncRun, TriliumBrake } from '../_shared/triliumSync.js'
 
 // Edge Functions may run 150 seconds: a run stops writing after 100 and the
 // next one continues
@@ -20,7 +23,7 @@ const RUN_BUDGET_MS = 100_000
 const json = (body: Record<string, unknown>, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 
-type Job = { user_id: string; server_url: string; token: string; root_note_id: string | null; full_push_pending: boolean; push_mode: string }
+type Job = { user_id: string; server_url: string; token: string; root_note_id: string | null; full_push_pending: boolean; push_mode: string; allow_deletes: boolean }
 type Links = { links: unknown[]; removed: string[] }
 
 // the database side of a run (see _shared/triliumSync.js)
@@ -31,42 +34,81 @@ const appOf = (userId: string) => ({
   saveLinks: ({ links, removed }: Links) => db.rpc('store_trilium_links', { for_user: userId, links, removed }),
 })
 
-async function sync(job: Job) {
+type Outcome = { status: number; body: Record<string, unknown> }
+
+// One user's run. deadline: when this run has to stop writing.
+async function sync(job: Job, deadline: number): Promise<Outcome> {
   const userId = job.user_id
-  if (!job.root_note_id) return json({ error: 'Choose the root note first.' }, 400)
+  if (!job.root_note_id) return { status: 400, body: { error: 'Choose the root note first.' } }
   if ((await db.rpc('claim_trilium_run', { for_user: userId })) !== true) {
-    return json({ error: 'A sync is already running – try again in a moment.' }, 409)
+    return { status: 409, body: { error: 'A sync is already running – try again in a moment.' } }
   }
-  const deadline = Date.now() + RUN_BUDGET_MS
   try {
     const trilium = triliumClient({ server: job.server_url, token: job.token })
     const mode = job.full_push_pending && job.push_mode === 'resync' ? 'resync' : 'root'
-    const result = await syncRun({ trilium, rootNoteId: job.root_note_id, app: appOf(userId), mode, deadline })
+    const result = await syncRun({ trilium, rootNoteId: job.root_note_id, app: appOf(userId), mode, deadline, allowDeletes: job.allow_deletes })
     await db.rpc('finish_trilium_run', { for_user: userId, sync_error: null, change_count: result.changes, push_done: result.finished, remaining: result.remaining })
     console.log(`trilium-sync: ${result.changes} changes (${result.fromTrilium} from Trilium), ${result.finished ? 'finished' : `${result.remaining} left`}`)
-    return json({ ok: true, changes: result.changes, finished: result.finished, remaining: result.remaining })
+    return { status: 200, body: { ok: true, changes: result.changes, finished: result.finished, remaining: result.remaining } }
   } catch (error) {
+    if (error instanceof TriliumBrake) {
+      await db.rpc('hold_trilium_run', { for_user: userId, delete_count: error.count })
+      console.log(`trilium-sync: held – ${error.count} deletions wait for a confirm`)
+      return { status: 200, body: { ok: true, held: error.count, changes: 0, finished: true } }
+    }
     const text = triliumErrorText(error)
     console.error(`trilium-sync: sync failed: ${error instanceof TriliumError ? error.code : error instanceof Error ? error.message.slice(0, 120) : 'error'}`)
     await db.rpc('finish_trilium_run', { for_user: userId, sync_error: text, change_count: null, push_done: false, remaining: null }).catch(() => {})
-    return json({ error: text }, 502)
+    return { status: 502, body: { error: text } }
   }
+}
+
+// The scheduler: every due user, one after the other, within one budget.
+async function syncDue() {
+  const started = Date.now()
+  const jobs = ((await db.rpc('trilium_jobs_due', {})) ?? []) as Job[]
+  let done = 0
+  for (const job of jobs) {
+    const left = RUN_BUDGET_MS - (Date.now() - started)
+    if (left < 15_000) break // the rest at the next minute
+    await sync(job, Date.now() + left)
+    done++
+  }
+  console.log(`trilium-sync: scheduled – ${done} of ${jobs.length} due`)
+  return json({ ok: true, done, due: jobs.length })
+}
+
+// The scheduler (its token is in the database's Vault) or a signed-in user.
+async function caller(token: string): Promise<{ kind: 'scheduler' } | { kind: 'app'; userId: string } | null> {
+  if (!token) return null
+  try {
+    if ((await db.rpc('check_cron_token', { token })) === true) return { kind: 'scheduler' }
+  } catch {
+    // not the scheduler's token
+  }
+  const user = await userFromToken(token).catch(() => null)
+  return user ? { kind: 'app', userId: user.id } : null
 }
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (req.method !== 'POST') return new Response('Method not allowed', { status: 405 })
 
-  const user = await userFromToken((req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')).catch(() => null)
-  if (!user) return json({ error: 'Unauthorized' }, 401)
+  const who = await caller((req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, ''))
+  if (!who) return json({ error: 'Unauthorized' }, 401)
 
   const body = await req.json().catch(() => ({}))
   const action = typeof body?.action === 'string' ? body.action : ''
+  if (who.kind === 'scheduler') return action === 'scheduled' ? syncDue() : json({ error: 'Unknown action' }, 400)
   if (!['test', 'set-root', 'sync'].includes(action)) return json({ error: 'Unknown action' }, 400)
+  const user = { id: who.userId }
 
   const [job] = ((await db.rpc('trilium_jobs', { only_user: user.id })) ?? []) as Job[]
   if (!job) return json({ error: 'Save the Trilium server and token first.' }, 400)
-  if (action === 'sync') return sync(job)
+  if (action === 'sync') {
+    const outcome = await sync(job, Date.now() + RUN_BUDGET_MS)
+    return json(outcome.body, outcome.status)
+  }
 
   try {
     const trilium = triliumClient({ server: job.server_url, token: job.token })

@@ -17,6 +17,7 @@ function setup(connection) {
     setEnabled: vi.fn(),
     syncNow: vi.fn(async () => ({ ok: true, changes: 3, finished: true })),
     resyncAll: vi.fn(async () => ({ ok: true, changes: 14, finished: true })),
+    confirmDeletes: vi.fn(async () => ({ ok: true, changes: 30, finished: true })),
   }
   render(<TriliumSettings trilium={trilium} />)
   return trilium
@@ -113,6 +114,25 @@ describe('TriliumSettings – syncing (part 2)', () => {
   })
 })
 
+describe('TriliumSettings – safety brake (part 4)', () => {
+  beforeEach(resetSectionMemory)
+
+  it('shows waiting deletions; nothing is deleted until confirmed', async () => {
+    const trilium = setup({ ...connected, enabled: true, pending_deletes: 34 })
+    await open()
+    expect(screen.getByRole('alert')).toHaveTextContent('The sync is waiting for you: it would delete 34 items')
+    expect(trilium.confirmDeletes).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Delete them and sync' }))
+    expect(trilium.confirmDeletes).toHaveBeenCalledTimes(1)
+  })
+
+  it('has no confirm button when nothing waits', async () => {
+    setup({ ...connected, enabled: true, pending_deletes: 0 })
+    await open()
+    expect(screen.queryByRole('button', { name: 'Delete them and sync' })).not.toBeInTheDocument()
+  })
+})
+
 describe('statusLine', () => {
   const now = new Date(2026, 11, 7, 14, 30)
   it('says what is missing, then the last sync', () => {
@@ -123,6 +143,7 @@ describe('statusLine', () => {
     expect(statusLine({ ...connected, enabled: true, last_sync_at: new Date(2026, 11, 7, 14, 5).toISOString(), last_change_count: 3 }, now)).toBe('Last synced today 14:05 · 3 changes')
     expect(statusLine({ ...connected, enabled: true, last_error: 'Trilium not reachable' })).toBe('Trilium not reachable')
     expect(statusLine({ ...connected, enabled: true, full_push_pending: true, push_remaining: 0 })).toBe('Your to-dos are written into Trilium at the next sync')
+    expect(statusLine({ ...connected, enabled: true, pending_deletes: 34 })).toBe('Waiting for you: the sync would delete 34 items')
     expect(statusLine({ ...connected, enabled: true, full_push_pending: true, push_remaining: 120 })).toBe('Writing your to-dos into Trilium – 120 left, continues at the next sync')
   })
 })
