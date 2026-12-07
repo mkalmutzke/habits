@@ -1,0 +1,24 @@
+import { formatShortDate, toDateKey, toTimeKey } from '../../shared/utils/date.js'
+import { noteIdFromInput, safeTriliumUrl } from '../../../supabase/functions/_shared/trilium.js'
+
+// Trilium sync (v4.0): plain helpers, no React. The checks are the same ones
+// the server does (supabase/functions/_shared/trilium.js).
+
+// "https://host" to save, or null when the address can't be used.
+export const triliumServer = (input) => safeTriliumUrl(input)
+
+// Is this a Trilium note link or ID?
+export const looksLikeNote = (input) => noteIdFromInput(input) !== null
+
+// The status line under the switch.
+export function statusLine(connection, now = new Date()) {
+  if (!connection?.has_token) return 'Not connected yet'
+  if (connection.last_error) return connection.last_error
+  if (!connection.root_note_id) return 'Choose the root note for your to-dos'
+  if (!connection.enabled) return 'Sync is off'
+  if (!connection.last_sync_at) return 'Waiting for the first sync'
+  const at = new Date(connection.last_sync_at)
+  const when = toDateKey(at) === toDateKey(now) ? `today ${toTimeKey(at)}` : `${formatShortDate(toDateKey(at))} ${toTimeKey(at)}`
+  const count = connection.last_change_count
+  return `Last synced ${when} · ${count} ${count === 1 ? 'change' : 'changes'}`
+}
