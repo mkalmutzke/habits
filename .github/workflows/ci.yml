@@ -66,6 +66,21 @@ jobs:
       - run: npm run db:start
       - run: npm run test:db
 
+  trilium:
+    name: Trilium sync (real Trilium in Docker)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # a fresh, throwaway Trilium (pinned version – the one the sync was checked against)
+      - run: docker run -d --name trilium-test -p 8080:8080 triliumnext/trilium:v0.108.0
+      - run: node scripts/trilium-local.mjs
+      - run: npm run test:trilium
+
   e2e:
     name: End-to-end tests (Playwright, local stack)
     runs-on: ubuntu-latest

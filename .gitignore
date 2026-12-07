@@ -35,3 +35,6 @@ dist-ssr
 # Playwright reports
 test-results/
 playwright-report/
+
+# v4.0: the local test Trilium's token (scripts/trilium-local.mjs)
+.trilium-local

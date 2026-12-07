@@ -455,3 +455,8 @@ verify_jwt = false
 # sign-in), both checked inside, like garmin-sync.
 [functions.calendar-sync]
 verify_jwt = false
+
+# v4.0: called by the app (a user sign-in, checked inside); the scheduler comes
+# in a later step with the same token check as calendar-sync.
+[functions.trilium-sync]
+verify_jwt = false

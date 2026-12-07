@@ -1,7 +1,7 @@
 {
   "name": "habits",
   "private": true,
-  "version": "3.9.0",
+  "version": "4.0.0",
   "type": "module",
   "engines": {
     "node": "24.x"
@@ -14,6 +14,7 @@
     "preview": "vite preview",
     "test:db": "supabase test db",
     "test:e2e": "playwright test",
+    "test:trilium": "vitest run --config vitest.trilium.config.js",
     "db:start": "supabase start -x studio,imgproxy,storage-api,logflare,vector,supavisor",
     "db:reset": "supabase db reset",
     "dev:push-keys": "node scripts/dev-push-keys.mjs"
