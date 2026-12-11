@@ -1269,3 +1269,27 @@ git status --short   # clean before the step
 **Result:** A revised design to review on the canvas. The To-Do and Shopping artboards are clickable. Nothing in the app changes yet.
 **Issues & fixes:** Found while checking: the embed pages can keep the app's own `#/…` task addresses – inside a frame they don't touch Trilium's address, so no extra navigation work is needed.
 **Commit:** `docs: Trilium widgets read the database directly (Step 43)`
+
+### Step 44 – Concept extended: Habits (with a habit picture), Briefs and Stats in Trilium
+**Date:** 2026-12-11 22:20
+**Request:** Owner: the design looks good; add the habits section the same way, with a picture in the habit details (shown in Trilium and in the app's habit details); add the briefs (a "Briefs" note with a subnote per brief, same content and links); and a similar setup for stats with the Garmin and server parts, interacting as in the app.
+**Why:** The same approach as Step 43 – Trilium Web View notes showing pages of the app itself, reading and writing the database directly – now for more parts of the app. Decisions and proposals:
+- **Trilium setup:** a folder "Habits app" with Web Views To-Do, Shopping, Habits, Briefs (with World news, Canada jobs, IBKR morning) and Stats (with Garmin, Servers). A parent page shows all its parts (Briefs: tabs; Stats: side by side); a subnote shows one part full width (`/embed/briefs/world`, `/embed/stats/garmin`, …).
+- **Habits page:** the week grid as in the app (click: done → break → empty, streaks, groups, Habit months, New habit) plus a details panel for the selected habit.
+- **Habit picture (new in the app):** one per habit in a private Supabase Storage bucket `habit-pictures` (folder per user; only the owner may read, add or delete), remembered in a new `habits.picture_path`. The browser shrinks it before upload (1600 px, WebP, under ~1 MB), which also drops the photo's location data. App: at the top of the habit window with Take photo / Choose… / remove, tap for full screen. Trilium: Change picture…, drop or paste. Shown through short-lived signed links; the app's `img-src` rule must allow the storage address.
+- **Briefs:** the same content as the app's brief window; opening one marks it seen on the phone too; brief settings stay in the app. Found while checking: the `briefs` table keeps only the latest brief of each kind (unique per user and kind) – so, as in the app, there is no brief history.
+- **Stats:** Garmin with 7 days / Month and Refresh (the same fetch as the app); servers as in the app's Servers window. A part switched off in Settings → Modules shows "switched off in the app".
+- **Delivery proposal:** two releases – v4.1 (embed foundation, To-Do, Shopping, retire the sync) and v4.2 (Habits, habit pictures, Briefs, Stats).
+- Canvas updated (new artboards 7–10, diagram and written design): https://claude.ai/artifact/MsW5Xg5anQqgZySiBT19ph
+
+**Commands run:**
+```bash
+git status --short   # clean before the step
+```
+
+**Files changed:**
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** An extended design to review on the canvas; Habits, Briefs and Stats artboards are clickable. Nothing in the app changes yet.
+**Issues & fixes:** The owner had moved the "How it works" artboard on the canvas; the files were compared before publishing and that change was kept.
+**Commit:** `docs: Trilium widgets for habits, briefs and stats (Step 44)`
