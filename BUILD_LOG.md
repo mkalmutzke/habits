@@ -1270,3 +1270,31 @@ gh api "repos/mkalmutzke/habits/pulls?state=open"   # still open: #21 (dependabo
 **Result:** The next session sees v4.0.0 as live and knows what is left.
 **Issues & fixes:** None.
 **Commit:** `docs: session handoff (Step 43)`
+
+### Step 44 – Concept: shopping list sync with a Trilium note (v4.1)
+**Date:** 2026-12-11 18:40
+**Request:** Owner: add a sync option for the shopping list – both ways, one Trilium note with checkboxes, the note chosen in Settings, every 15 minutes plus a "Sync now" button, no ticked or deleted items in the note, the app is leading.
+**Why:** The owner keeps notes in Trilium and wants the shopping list there too, as a simple checkbox list. No code yet – this step fixes the design. Mockups (private page on the owner's claude.ai account): "Shopping list ↔ Trilium – mockups" – https://claude.ai/artifact/XmKoP3dPJQNwBTroxKHj7F. Decisions:
+- **Approach:** the existing Edge Function `trilium-sync` gets a "shopping" action; the Trilium connection (server and token) from v4.0 is reused – no second token. A second Edge Function would only repeat the connection code; putting the list into the to-do tree doesn't fit (one note per item there).
+- **Settings → Shopping list sync:** shopping note (paste the note link → Check and save; changing it warns first), on/off, status line, Sync now. Works without the to-do sync being switched on.
+- **The note:** Trilium's own checkbox list, every item still to buy, in the app's order, unticked. The sync owns the whole note; every text line in it counts as an item.
+- **Rules (owner's answers):** a box ticked in Trilium ticks the item in the app; a new line is a new item at the end; a line whose text changed in place renames the item; a deleted line ticks the item (owner: 1a – undo by unticking). The app leads: when an item changed on both sides since the last sync, the app's version wins, and the order comes from the app. "Sync now" syncs both ways (no "overwrite from the app").
+- **Timing:** every 15 minutes and within a minute after a change in the app (owner: yes), via a scheduler job that only calls the function when a sync is due.
+- **Safety:** a note emptied completely while the app has 5 or more open items ticks nothing – the note is rewritten and the status says so. Trilium not reachable or note missing: nothing changes, the status shows the error.
+- **My calls:** items with the same name are matched in order; a line that is already ticked when it appears in Trilium is ignored.
+- **Data:** a new table `trilium_shopping_sync` (one row per user: note, switch, status, what was written last time); only the owner of a row can read it. `shopping_items` stays as it is.
+- **Delivery:** v4.1 in two PRs into `release/v4.1` (1: database, comparing logic, Edge Function; 2: Settings section), then the release PR. The owner runs `npx supabase db push` and deploys `trilium-sync` before the release.
+
+**Commands run:**
+```bash
+# read the shopping list code and the v4.0 Trilium sync
+cat supabase/migrations/20261011160000_v3_shopping.sql src/features/shopping/shopping.js src/features/shopping/useShopping.js
+cat src/features/trilium/TriliumSettings.jsx src/features/trilium/SyncActions.jsx src/features/trilium/RootForm.jsx
+```
+
+**Files changed:**
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** The design is approved by the owner ("yes, go ahead"); next comes the step-by-step plan, then the PRs.
+**Issues & fixes:** None.
+**Commit:** `docs: shopping list sync concept (Step 44)`
