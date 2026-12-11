@@ -28,17 +28,3 @@ export function statusLine(connection, now = new Date()) {
   const count = connection.last_change_count
   return `Last synced ${when} · ${count} ${count === 1 ? 'change' : 'changes'}`
 }
-
-// v4.1: the status line of Settings → Shopping list sync.
-export function shoppingStatusLine(sync, connection, now = new Date()) {
-  if (!connection?.has_token) return 'Connect Trilium first'
-  if (!sync?.note_id) return 'Pick the note first.'
-  if (sync.last_error) return sync.last_error
-  if (!sync.enabled) return 'Sync is off'
-  if (sync.notice) return sync.notice
-  if (!sync.last_sync_at) return 'Waiting for the first sync'
-  const at = new Date(sync.last_sync_at)
-  const when = toDateKey(at) === toDateKey(now) ? `today ${toTimeKey(at)}` : `${formatShortDate(toDateKey(at))} ${toTimeKey(at)}`
-  const count = sync.last_change_count
-  return `Last synced ${when} – ${count} ${count === 1 ? 'change' : 'changes'}.`
-}

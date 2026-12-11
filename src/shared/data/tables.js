@@ -32,8 +32,6 @@ export const TABLES = {
   calendar_events: { key: ['id'], order: ['source_id'] },
   // v4.0: the connection to the user's Trilium (one row; the token stays on the server)
   trilium_connection: { key: ['user_id'], order: ['user_id'] },
-  // v4.1: the shopping list's Trilium note and sync status (one row; written by the server)
-  trilium_shopping_sync: { key: ['user_id'], order: ['user_id'] },
 }
 
 // The Data API returns at most 1000 rows per request, so bigger tables

@@ -1380,3 +1380,26 @@ npx playwright test e2e/shell.spec.js --trace off      # 6 passed
 **Result:** About → "Version 4.1.0".
 **Issues & fixes:** None.
 **Commit:** `chore: version 4.1.0`
+
+### Step 48 – Shopping list sync removed again
+**Date:** 2026-12-11 20:30
+**Request:** Owner: "remove all changes and update you did on the last request for the shopping list."
+**Why:** The owner decided against the shopping list sync with Trilium (Steps 44–47). It never went live: the database change and the Edge Function were not deployed to habits-test or production, and nothing reached `main`. So removing it means setting the code back to `main`. Steps 44–47 stay in this log as history (entries are never deleted); this entry records that they were undone.
+
+**Commands run:**
+```bash
+gh api -X PATCH repos/mkalmutzke/habits/pulls/31 -f state=closed    # part 2 PR closed, not merged
+# every file the shopping work changed: back to main's version, new files removed
+git checkout origin/main -- <changed files>;  git rm <new files>
+npm run lint && npm test -- --run     # 392 unit tests passed
+```
+
+**Files changed:**
+- Removed: `src/features/trilium/ShoppingNoteForm.jsx`, `ShoppingSyncSettings.jsx` (+ test), `useShoppingSync.js`; `supabase/functions/_shared/shoppingNote.js`, `shoppingMerge.js`, `shoppingSync.js`, `shoppingScenarios.js` (+ tests); migration `20261211100000_v4_1_trilium_shopping.sql`; DB test `24_trilium_shopping.test.sql`.
+- Back to main's version: `src/App.jsx`, `src/features/settings/SettingsView.jsx`, `src/features/trilium/trilium.js`, `src/shared/data/tables.js`, `src/features/about/databaseTables.js`, `supabase/functions/trilium-sync/index.ts`, `supabase/functions/_shared/trilium.js`, `triliumFake.js`, `triliumFixtures.js`, `triliumState.js`, `triliumSync.real.js`, `e2e/trilium.spec.js`; version back to 4.0.0 (`package.json`, `package-lock.json`, `AboutPage.test.jsx`, `e2e/shell.spec.js`).
+- Kept: `e2e/briefs.spec.js` – the fix from Step 45 for the briefs test that failed now and then (it waits for the window's fade-in); it has nothing to do with the shopping list.
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** The app is as in v4.0.0 again; Settings has no "Shopping list sync". The shopping list itself works as before.
+**Issues & fixes:** None.
+**Commit:** `revert: remove the shopping list sync (Steps 44–47)`
