@@ -1247,3 +1247,25 @@ git status --short   # clean before the step
 **Result:** A design to review – open the canvas link above. The first artboard is clickable (pick lists, tick off, star, open a task). Nothing in the app changes yet.
 **Issues & fixes:** None.
 **Commit:** `docs: Trilium To-Do widget concept (Step 42)`
+
+### Step 43 – Concept revised: Trilium widgets read and write the database directly (To-Do and Shopping)
+**Date:** 2026-12-11 22:10
+**Request:** Owner: change the design so the widget reads and writes the database directly – no sync function in the Habits app needed – and add the shopping list as a second widget, also directly on the database.
+**Why:** This replaces Step 42's approach A (a widget on top of the synced note tree). Decisions from the conversation:
+- **Approach 1 (owner's pick):** Trilium shows two pages of the Habits app itself through its built-in **Web View** note type (label `#webViewSrc`): "To-Do" → `habits.mkalmutzke.com/embed/todos`, "Shopping" → `…/embed/shopping`. They use the app's own code, look, owner-only rules and live updates, so a change on the phone shows in Trilium at once and the other way round. Every app release updates them. Sign-in uses the app's email code, once per Trilium; the session stays with the embedded page, never in a note. **Approach 2** (a code bundle inside Trilium that calls the database) was dropped: re-import on every update, a login any Trilium script could read, and the app's page addresses would clash with Trilium's.
+- **Owner accepted the trade-off:** to-dos are no longer Trilium notes (no Trilium search, links or offline copy).
+- **App changes proposed:** a second small entry page (`embed.html`, reached through `/embed/*`) with a three-column to-do layout (lists · tasks · details, pickers, History of the last 360 days) and the shopping list; only `/embed/*` may be framed, and only by `notes.mkalmutzke.com` – every other page keeps `frame-ancestors 'none'` / `DENY` (today all pages forbid framing, see `vercel.json`); the **v4.0 Trilium sync is retired** (switched off, then a new migration removes its timer, tables and functions; code, tests, CI job and Settings section go; `repeatRule.js` stays; the old notes stay in Trilium until the owner deletes them).
+- **Calls made by Claude (open for the owner to change):** on the desktop, Enter keeps the shopping field open for the next item (the app closes it after each item, owner's v3.1 choice) and pasting several lines adds one item per line; the sync code is removed, not just switched off.
+- Delivery planned in 5 PRs into `release/v4.1`. The canvas from Step 42 was updated (new Shopping artboard, sync diagram replaced, written design rewritten): https://claude.ai/artifact/MsW5Xg5anQqgZySiBT19ph
+
+**Commands run:**
+```bash
+git status --short   # clean before the step
+```
+
+**Files changed:**
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** A revised design to review on the canvas. The To-Do and Shopping artboards are clickable. Nothing in the app changes yet.
+**Issues & fixes:** Found while checking: the embed pages can keep the app's own `#/…` task addresses – inside a frame they don't touch Trilium's address, so no extra navigation work is needed.
+**Commit:** `docs: Trilium widgets read the database directly (Step 43)`
