@@ -107,3 +107,24 @@ test('v4.0 Trilium part 4: a sync that would delete many items waits for a confi
   const [after] = (await restAs(user, 'trilium_connection?select=*')).body
   expect(after).toMatchObject({ pending_deletes: 34, allow_deletes: true, run_started_at: null })
 })
+
+// v4.1 (owner, Step 44): Settings → Shopping list sync – it needs the Trilium
+// connection; a note that can't be checked is explained and nothing is stored.
+test('v4.1 shopping list sync: needs the connection, an unreachable note is explained', async ({ page }) => {
+  const user = await createUser('trilium-shop')
+  await openSignedIn(page, user, '/#/settings')
+  await openSettingsSection(page, 'Shopping list sync')
+  await expect(page.getByText(/Connect Trilium first/)).toBeVisible()
+
+  await restAs(user, 'rpc/connect_trilium', { method: 'POST', body: JSON.stringify({ server: 'https://trilium.example.invalid', token: 'test-token-one' }) })
+  await page.reload()
+  await openSettingsSection(page, 'Shopping list sync')
+  await expect(page.getByRole('button', { name: 'Sync shopping list' })).toBeDisabled()
+  await page.getByLabel('Shopping note').fill('https://trilium.example.invalid/#root/sH0pL1st0001')
+  await page.getByRole('button', { name: 'Check and save' }).click()
+  await expect(page.getByRole('alert')).toContainText('Trilium not reachable', { timeout: 20_000 })
+  expect((await restAs(user, 'trilium_shopping_sync?select=note_id')).body).toEqual([])
+
+  const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  expect(axe.violations.map((violation) => `${violation.id}: ${violation.nodes.length}`)).toEqual([])
+})
