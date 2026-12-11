@@ -27,20 +27,16 @@ const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', 
 // per paragraph, list item or line break; formatting is dropped.
 export function htmlToText(html) {
   if (!html) return ''
-  // a "<" typed as text arrives as "&lt;" and is decoded only after the tags are gone
-  const text = decodeEntities(stripTags(String(html).replace(/\r?\n/g, '')))
+  const text = stripTags(String(html).replace(/\r?\n/g, ''))
+    // a "<" typed as text arrives as "&lt;" and is decoded only now
+    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+\d*);/gi, (match, name) => {
+      if (name[0] === '#') {
+        const code = name[1] === 'x' || name[1] === 'X' ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10)
+        return Number.isFinite(code) ? String.fromCodePoint(code) : match
+      }
+      return ENTITIES[name.toLowerCase()] ?? match
+    })
   return normalizeText(text.endsWith('\n') ? text.slice(0, -1) : text)
-}
-
-// "&amp;", "&#39;", "&#x263A;" … → the characters (v4.1: also for the shopping note).
-export function decodeEntities(text) {
-  return String(text).replace(/&(#x[0-9a-f]+|#\d+|[a-z]+\d*);/gi, (match, name) => {
-    if (name[0] === '#') {
-      const code = name[1] === 'x' || name[1] === 'X' ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10)
-      return Number.isFinite(code) && code <= 0x10ffff ? String.fromCodePoint(code) : match
-    }
-    return ENTITIES[name.toLowerCase()] ?? match
-  })
 }
 
 const LINE_END = /^(br\b|\/(p|li|h[1-6]|div|blockquote|pre|tr)\b)/i

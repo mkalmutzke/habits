@@ -56,7 +56,6 @@ export function fakeTrilium() {
     return {
       noteId,
       title: note.title,
-      type: note.type ?? 'text',
       blobId: blobOf(note.content),
       utcDateModified: note.utcDateModified,
       attributes: note.attributes.map((a) => ({ ...a })),
@@ -92,11 +91,11 @@ export function fakeTrilium() {
       calls.push('getContent')
       return must(noteId).content
     },
-    async createNote({ parentNoteId, title, content = '', notePosition, type = 'text' }) {
+    async createNote({ parentNoteId, title, content = '', notePosition }) {
       calls.push('createNote')
       must(parentNoteId)
       const noteId = newId('n')
-      notes.set(noteId, touched({ noteId, title, type, content, attributes: [] }))
+      notes.set(noteId, touched({ noteId, title, content, attributes: [] }))
       const branch = addPlace(noteId, parentNoteId, notePosition)
       return { note: { noteId, title }, branch: { ...branch } }
     },

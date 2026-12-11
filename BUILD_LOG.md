@@ -1332,3 +1332,74 @@ npx supabase stop --no-backup && npm run db:start && npm run dev:push-keys && np
 **Result:** The shopping list can be synced by the server; nothing shows in the app yet (part 2). No change to the live database until the release.
 **Issues & fixes:** The server role may not read `shopping_items` directly (v3 rules), so the sync reads the list through a new server function `shopping_items_of`. One test expected "delete + new" where a line replaced in the same spot is a rename by the agreed rule – the test was corrected. The end-to-end run (82 of 83) showed an older test that sometimes fails: the briefs test checked the colour contrast while the World news window was still fading in, so the text looked a little too faint. The test now waits until the fade is over (`e2e/briefs.spec.js`, 10 of 10 runs passed).
 **Commit:** `docs: shopping list sync part 1 (Step 45)`
+
+### Step 46 – Shopping list sync, part 2: the Settings section (v4.1)
+**Date:** 2026-12-11 19:40
+**Request:** Owner: build the shopping list sync as designed in Step 44 – here the part you see: Settings → "Shopping list sync".
+**Why:** The owner chooses the Trilium note, switches the sync on and off and can start it by hand ("Sync now"); the status line says when it last ran and what went wrong.
+- **Settings → Shopping list sync** (new section, just below Trilium sync, as in the mockups): without a Trilium connection it says to set that up first (the mockup's "Go to Trilium sync" button became this hint, because the section sits right above). Otherwise: the note (paste a Trilium link or note id, "Check and save" – the server checks that it exists and is a text note), the switch "Sync shopping list", the status line and "Sync now". Changing to another note first warns that the list will be written into the new note and its lines become new items.
+- **Status line**: "Last synced today 14:30 – 2 changes.", or the error ("Shopping note not found in Trilium – …"), or a notice ("The note was empty – it was written again from the app.").
+- The app reads its row of `trilium_shopping_sync` like every other table (live updates included); the note and "Sync now" go through the Edge Function `trilium-sync`.
+
+**Commands run:**
+```bash
+npx vitest run src/features/trilium        # new Settings tests (6) plus the status line
+npm run lint && npm test -- --run && npm run build   # 425 unit tests passed
+npx playwright test --trace off            # 84 passed, incl. the new shopping sync test
+```
+
+**Files changed:**
+- `src/features/trilium/ShoppingSyncSettings.jsx`, `ShoppingNoteForm.jsx`, `useShoppingSync.js` (+ `ShoppingSyncSettings.test.jsx`) – created: the section, the note form, the connection to the server.
+- `src/features/trilium/trilium.js` – modified: `shoppingStatusLine` (the status line text).
+- `src/App.jsx`, `src/features/settings/SettingsView.jsx` – modified: show the section below Trilium sync.
+- `src/shared/data/tables.js`, `src/features/about/databaseTables.js` – modified: the new table is loaded and listed under About → Database.
+- `e2e/trilium.spec.js` – modified: new test "v4.1 shopping list sync: needs the connection, an unreachable note is explained".
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** Locally (`npm run dev`, http://localhost:5173/#/settings) the section "Shopping list sync" appears below Trilium sync. A real sync needs the owner's Trilium after the release.
+**Issues & fixes:** A first e2e run broke because `npm run build` ran at the same time and replaced the build the tests were using; run again on its own: 84 passed. The tests also showed a crash right after saving the first note (the form showed the note before the server's row had arrived); it now shows the name from the server's answer – a test checks it.
+**Commit:** `feat: Settings section for the shopping list sync`
+
+### Step 47 – Version 4.1.0
+**Date:** 2026-12-11 20:05
+**Request:** Owner: shopping list sync (Steps 44–46) – the version number for the release.
+**Why:** About shows the version; with the shopping list sync the app becomes 4.1.0 (a new feature, nothing changed for existing ones).
+
+**Commands run:**
+```bash
+npm version 4.1.0 --no-git-tag-version     # package.json and package-lock.json
+npx vitest run src/features/about/AboutPage.test.jsx   # first failed with the old number, then 3 passed
+npx playwright test e2e/shell.spec.js --trace off      # 6 passed
+```
+
+**Files changed:**
+- `package.json`, `package-lock.json` – modified: version 4.1.0.
+- `src/features/about/AboutPage.test.jsx`, `e2e/shell.spec.js` – modified: expect "Version 4.1.0".
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** About → "Version 4.1.0".
+**Issues & fixes:** None.
+**Commit:** `chore: version 4.1.0`
+
+### Step 48 – Shopping list sync removed again
+**Date:** 2026-12-11 20:30
+**Request:** Owner: "remove all changes and update you did on the last request for the shopping list."
+**Why:** The owner decided against the shopping list sync with Trilium (Steps 44–47). It never went live: the database change and the Edge Function were not deployed to habits-test or production, and nothing reached `main`. So removing it means setting the code back to `main`. Steps 44–47 stay in this log as history (entries are never deleted); this entry records that they were undone.
+
+**Commands run:**
+```bash
+gh api -X PATCH repos/mkalmutzke/habits/pulls/31 -f state=closed    # part 2 PR closed, not merged
+# every file the shopping work changed: back to main's version, new files removed
+git checkout origin/main -- <changed files>;  git rm <new files>
+npm run lint && npm test -- --run     # 392 unit tests passed
+```
+
+**Files changed:**
+- Removed: `src/features/trilium/ShoppingNoteForm.jsx`, `ShoppingSyncSettings.jsx` (+ test), `useShoppingSync.js`; `supabase/functions/_shared/shoppingNote.js`, `shoppingMerge.js`, `shoppingSync.js`, `shoppingScenarios.js` (+ tests); migration `20261211100000_v4_1_trilium_shopping.sql`; DB test `24_trilium_shopping.test.sql`.
+- Back to main's version: `src/App.jsx`, `src/features/settings/SettingsView.jsx`, `src/features/trilium/trilium.js`, `src/shared/data/tables.js`, `src/features/about/databaseTables.js`, `supabase/functions/trilium-sync/index.ts`, `supabase/functions/_shared/trilium.js`, `triliumFake.js`, `triliumFixtures.js`, `triliumState.js`, `triliumSync.real.js`, `e2e/trilium.spec.js`; version back to 4.0.0 (`package.json`, `package-lock.json`, `AboutPage.test.jsx`, `e2e/shell.spec.js`).
+- Kept: `e2e/briefs.spec.js` – the fix from Step 45 for the briefs test that failed now and then (it waits for the window's fade-in); it has nothing to do with the shopping list.
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** The app is as in v4.0.0 again; Settings has no "Shopping list sync". The shopping list itself works as before.
+**Issues & fixes:** None.
+**Commit:** `revert: remove the shopping list sync (Steps 44–47)`
