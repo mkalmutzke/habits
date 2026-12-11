@@ -159,3 +159,45 @@ export function memoryApp(data = sampleData(), { today = '2026-12-07' } = {}) {
     },
   }
 }
+
+// v4.1: the shopping list side of a shopping sync run (shopping_items and
+// apply_shopping_changes) in memory. Rows start as changed long ago; edit()
+// changes one the way the app does (updated_at = now).
+export function memoryShopping(
+  rows = [
+    { id: 'm', title: 'Milk', position: 1, ticked_at: null },
+    { id: 't', title: 'Tomatoes', position: 2, ticked_at: null },
+    { id: 's', title: 'Soap', position: 3, ticked_at: null },
+    { id: 'c', title: 'Coffee', position: 4, ticked_at: '2026-11-02T00:00:00.000Z' },
+  ],
+) {
+  const old = '2026-11-01T00:00:00.000Z'
+  const stamp = () => new Date().toISOString()
+  const items = rows.map((row) => ({ updated_at: old, ...row }))
+  const applied = []
+  const find = (id) => items.find((row) => row.id === id)
+  return {
+    items,
+    applied,
+    row: find,
+    open: () => items.filter((row) => !row.ticked_at).sort((a, b) => a.position - b.position).map((row) => row.title),
+    edit(id, patch) {
+      Object.assign(find(id), patch, { updated_at: stamp() })
+    },
+    add(id, title) {
+      items.push({ id, title, position: Math.max(0, ...items.map((row) => row.position)) + 1, ticked_at: null, updated_at: stamp() })
+    },
+    async load() {
+      return items.map((row) => ({ ...row }))
+    },
+    async apply(ops) {
+      applied.push(...ops)
+      for (const op of ops) {
+        const row = find(op.id)
+        if (op.op === 'tick' && row && !row.ticked_at) Object.assign(row, { ticked_at: stamp(), updated_at: stamp() })
+        if (op.op === 'rename' && row) Object.assign(row, { title: op.title, updated_at: stamp() })
+        if (op.op === 'add' && !row) items.push({ id: op.id, title: op.title, position: op.position, ticked_at: null, updated_at: stamp() })
+      }
+    },
+  }
+}
