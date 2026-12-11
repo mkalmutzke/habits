@@ -1293,3 +1293,26 @@ git status --short   # clean before the step
 **Result:** An extended design to review on the canvas; Habits, Briefs and Stats artboards are clickable. Nothing in the app changes yet.
 **Issues & fixes:** The owner had moved the "How it works" artboard on the canvas; the files were compared before publishing and that change was kept.
 **Commit:** `docs: Trilium widgets for habits, briefs and stats (Step 44)`
+
+### Step 45 – Concept: strict separation of app and Trilium widgets, switch and setup guide
+**Date:** 2026-12-11 22:30
+**Request:** Owner: add a strict separation between the Habits app and the Trilium widget; in the app's settings an option to turn the Trilium setup on or off; when on, a short guide on how to download the widget (habits repository or a new one – Claude's decision) and how to set up Trilium and connect it to the app.
+**Why:** The owner wants the widgets to be clearly optional and apart from the app. Decisions (Claude's calls, the owner left them open):
+- **Switch:** Settings → **Trilium widgets**, off by default, stored as `user_settings.trilium_widgets`; it replaces the old "Trilium sync" section. While off, every embed page shows only "Trilium widgets are switched off" and asks the database for nothing; switching off stops open widgets at once.
+- **Separate code:** embed pages in their own folder `src/embed/` with their own entry page `embed.html`; a lint rule forbids the app from importing from it; a CI check confirms the app's bundle holds no embed code.
+- **Package in the habits repository, not a new one:** the Trilium side is only data (Web View notes with labels, no code running in Trilium) and must always match the app's `/embed/` pages, so it lives in a folder `trilium-widget/` (notes list, build script, README). The build makes `habits-trilium-widgets.zip`, which Settings offers for download. A separate repository would have to be released in step with the app by hand.
+- **Guide when on:** 1 download the package, 2 import it in Trilium (Import into note), 3 open To-Do and sign in with the email code, 4 check "Connected · last used …" in Settings (each embed page reports its last use through a small database function that refuses while the switch is off).
+- **Honest limit (written into the design):** the switch is an on/off for the owner, not the security wall – that remains the sign-in with owner-only rules and the framing rule (only `notes.mkalmutzke.com`).
+- Canvas updated (artboards 11 "Settings → Trilium widgets" off / on with guide, 12 "switched off" in Trilium; written design): https://claude.ai/artifact/MsW5Xg5anQqgZySiBT19ph
+
+**Commands run:**
+```bash
+git status --short   # clean before the step
+```
+
+**Files changed:**
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** The design now includes the separation, the switch and the guide. Nothing in the app changes yet.
+**Issues & fixes:** The owner had resized and moved the Habits and Stats artboards on the canvas; those positions were kept.
+**Commit:** `docs: separate Trilium widgets with a switch and setup guide (Step 45)`
