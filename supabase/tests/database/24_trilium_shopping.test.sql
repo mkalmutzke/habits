@@ -3,7 +3,7 @@ begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(19);
+select plan(21);
 
 insert into auth.users (id, email, aud, role) values
   ('11111111-1111-1111-1111-111111111111', 'a@test.local', 'authenticated', 'authenticated'),
@@ -31,6 +31,7 @@ insert into public.shopping_items (id, title, position) values ('b0000000-0000-0
 -- the app can't use the server functions
 select throws_ok($$ select public.store_shopping_note('22222222-2222-2222-2222-222222222222', 'shopNote01', 'List') $$, '42501', null, 'the app can’t store a note itself');
 select throws_ok($$ select public.apply_shopping_changes('22222222-2222-2222-2222-222222222222', '[]') $$, '42501', null, 'the app can’t apply changes itself');
+select throws_ok($$ select * from public.shopping_items_of('11111111-1111-1111-1111-111111111111') $$, '42501', null, 'the app can’t read another list through the server function');
 
 set local role service_role;
 select public.store_shopping_note('11111111-1111-1111-1111-111111111111', 'shopNote01', 'Shopping list');
@@ -71,6 +72,9 @@ set local role postgres;
 select is((select string_agg(title || ':' || (ticked_at is not null), ',' order by position) from public.shopping_items where user_id = '11111111-1111-1111-1111-111111111111'),
   'Oat milk:false,Soap:true,Batteries:false', 'A’s items: renamed, ticked, added');
 select is((select title || ':' || (ticked_at is not null) from public.shopping_items where id = 'b0000000-0000-0000-0000-000000000001'), 'Bread:false', 'another user’s item is not touched');
+set local role service_role;
+select is((select string_agg(title, ',') from public.shopping_items_of('11111111-1111-1111-1111-111111111111')), 'Oat milk,Soap,Batteries', 'the sync reads one user’s whole list, ticked items too');
+set local role postgres;
 select is((select last_change_count || ' ' || (run_started_at is null) || ' ' || (last_sync_at is not null) || ' ' || sync_due from public.trilium_shopping_sync), '3 true true false',
   'the run is finished; the sync’s own changes don’t make it due');
 select ok(not pg_temp.due(), 'not due right after a run');

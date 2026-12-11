@@ -139,6 +139,20 @@ as $$
    where user_id = for_user;
 $$;
 
+-- The shopping list of one user, ticked items too (the sync compares it with the note).
+create or replace function public.shopping_items_of(for_user uuid)
+returns table (id uuid, title text, "position" double precision, ticked_at timestamptz, updated_at timestamptz)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select i.id, i.title, i.position, i.ticked_at, i.updated_at
+    from public.shopping_items i
+   where i.user_id = for_user
+   order by i.position;
+$$;
+
 -- Trilium's changes to the shopping list of one user:
 --   { op: 'tick', id }  { op: 'rename', id, title }  { op: 'add', id, title, position }
 create or replace function public.apply_shopping_changes(for_user uuid, changes jsonb)
@@ -182,12 +196,14 @@ revoke all on function public.shopping_jobs_due() from public, anon, authenticat
 revoke all on function public.claim_shopping_run(uuid) from public, anon, authenticated, service_role;
 revoke all on function public.finish_shopping_run(uuid, text, integer, jsonb, text) from public, anon, authenticated, service_role;
 revoke all on function public.apply_shopping_changes(uuid, jsonb) from public, anon, authenticated, service_role;
+revoke all on function public.shopping_items_of(uuid) from public, anon, authenticated, service_role;
 grant execute on function public.store_shopping_note(uuid, text, text) to service_role;
 grant execute on function public.shopping_jobs(uuid) to service_role;
 grant execute on function public.shopping_jobs_due() to service_role;
 grant execute on function public.claim_shopping_run(uuid) to service_role;
 grant execute on function public.finish_shopping_run(uuid, text, integer, jsonb, text) to service_role;
 grant execute on function public.apply_shopping_changes(uuid, jsonb) to service_role;
+grant execute on function public.shopping_items_of(uuid) to service_role;
 
 -- A change made in the app (a signed-in user, not the sync, which writes with
 -- server rights) makes the user's shopping sync due.

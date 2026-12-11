@@ -94,8 +94,8 @@ export function triliumClient({ server, token, fetch: fetchFn = fetch }) {
     },
     getContent: async (noteId) => (await call(`notes/${id(noteId)}/content`, { headers: { Accept: 'text/html' } })).text(),
     // → { note, branch }
-    createNote: async ({ parentNoteId, title, content = '', notePosition }) =>
-      (await send('POST', 'create-note', { parentNoteId: id(parentNoteId), title, type: 'text', content, notePosition })).json(),
+    createNote: async ({ parentNoteId, title, content = '', notePosition, type = 'text' }) =>
+      (await send('POST', 'create-note', { parentNoteId: id(parentNoteId), title, type, content, notePosition })).json(),
     setTitle: async (noteId, title) => {
       await send('PATCH', `notes/${id(noteId)}`, { title })
     },
