@@ -1226,3 +1226,24 @@ docker start trilium-test && node scripts/trilium-local.mjs && npm run test:tril
 **Result:** Same behaviour; the code no longer uses the pattern CodeQL warns about. No database change – the owner's "db done" still holds.
 **Issues & fixes:** None.
 **Commit:** `fix: strip Trilium tags without regex (Step 41)`
+
+### Step 42 – Concept: a To-Do widget inside Trilium (design and mockups)
+**Date:** 2026-12-11 21:55
+**Request:** Owner: design a widget for Trilium that works like a real to-do app (groups, lists, tasks, favourites, due dates, reminders, steps, history of done tasks), sits on the synced root note tree and stays fully in sync with the Habits app; propose app changes where needed.
+**Why:** Since v4.0 the to-dos are in Trilium as plain notes and labels – changing a due date means typing `#due=…`, changing a list means dragging a note. The owner uses Trilium on the desktop and Habits on the phone, finds the 5-minute sync fine, and wants list, group, due date and reminder to be **options of the task** (pickers), with the same look and feel as the Habits app. No code yet – this step only fixes the design. Decisions from the conversation:
+- **Approach A (owner's pick):** a Trilium "render note" (*To-Do*) shows the tree as a to-do app; the notes stay the storage, and the existing `trilium-sync` (conflict rules, safety brake) carries every change to the phone. **B** (the widget talks to the Habits server directly) was set aside for now – it would need a Habits login stored in Trilium – but the owner wants to keep it possible: the widget is built from the app's own to-do screens with a swappable data source ("store"), so B would later only change where data comes from. **C** (just a prettier tree) was dropped: dates and lists would still be edited by hand.
+- **Proposed app changes:** reminders sync as `#remind` / `#remindVia` labels; "keep done tasks in Trilium" becomes a setting (7 days / 90 days / 1 year / always, today fixed at 7) for the History view; the sync marks the root with `#habitsRoot`, `#habitsTreeVersion` and `#habitsLastSync`; the to-do screens get a store layer; each release ships an importable widget file.
+- **Calls made by Claude (open for the owner to change):** the widget doesn't make the next copy of a repeating task (the sync does, otherwise there would be two); it has no "Sync now" (it can't start the server sync without a login – it shows "Synced N min ago" instead); no reminder closer than 10 minutes from Trilium; 90 days suggested for the history.
+- Design and mockups (main screen, pickers, history, sync diagram, written design) are a private canvas on the owner's claude.ai account: "Trilium To-Do widget – design and mockups" – https://claude.ai/artifact/MsW5Xg5anQqgZySiBT19ph (kept outside the repository, as agreed: no design documents in the repo).
+
+**Commands run:**
+```bash
+git status --short   # clean before the step
+```
+
+**Files changed:**
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** A design to review – open the canvas link above. The first artboard is clickable (pick lists, tick off, star, open a task). Nothing in the app changes yet.
+**Issues & fixes:** None.
+**Commit:** `docs: Trilium To-Do widget concept (Step 42)`
