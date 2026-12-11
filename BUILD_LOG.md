@@ -1359,3 +1359,24 @@ npx playwright test --trace off            # 84 passed, incl. the new shopping s
 **Result:** Locally (`npm run dev`, http://localhost:5173/#/settings) the section "Shopping list sync" appears below Trilium sync. A real sync needs the owner's Trilium after the release.
 **Issues & fixes:** A first e2e run broke because `npm run build` ran at the same time and replaced the build the tests were using; run again on its own: 84 passed. The tests also showed a crash right after saving the first note (the form showed the note before the server's row had arrived); it now shows the name from the server's answer – a test checks it.
 **Commit:** `feat: Settings section for the shopping list sync`
+
+### Step 47 – Version 4.1.0
+**Date:** 2026-12-11 20:05
+**Request:** Owner: shopping list sync (Steps 44–46) – the version number for the release.
+**Why:** About shows the version; with the shopping list sync the app becomes 4.1.0 (a new feature, nothing changed for existing ones).
+
+**Commands run:**
+```bash
+npm version 4.1.0 --no-git-tag-version     # package.json and package-lock.json
+npx vitest run src/features/about/AboutPage.test.jsx   # first failed with the old number, then 3 passed
+npx playwright test e2e/shell.spec.js --trace off      # 6 passed
+```
+
+**Files changed:**
+- `package.json`, `package-lock.json` – modified: version 4.1.0.
+- `src/features/about/AboutPage.test.jsx`, `e2e/shell.spec.js` – modified: expect "Version 4.1.0".
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** About → "Version 4.1.0".
+**Issues & fixes:** None.
+**Commit:** `chore: version 4.1.0`
