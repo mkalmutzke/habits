@@ -19,6 +19,16 @@ test('v3.6 briefs: icons open their windows; a switch in Settings hides the icon
   await page.getByRole('button', { name: 'World news' }).click()
   const window = page.getByRole('dialog', { name: 'World news' })
   await expect(window.getByText(/No brief yet/)).toBeVisible()
+  // the window fades in: check the contrast only once the fade is over
+  // (endless animations such as a loading spinner never finish – skip them)
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+        .map((animation) => animation.finished),
+    ),
+  )
   const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
   expect(axe.violations).toEqual([])
   await window.getByRole('button', { name: 'Close' }).click()

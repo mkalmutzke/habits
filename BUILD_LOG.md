@@ -1298,3 +1298,37 @@ cat src/features/trilium/TriliumSettings.jsx src/features/trilium/SyncActions.js
 **Result:** The design is approved by the owner ("yes, go ahead"); next comes the step-by-step plan, then the PRs.
 **Issues & fixes:** None.
 **Commit:** `docs: shopping list sync concept (Step 44)`
+
+### Step 45 – Shopping list sync, part 1: database, comparing, Edge Function (v4.1)
+**Date:** 2026-12-11 20:10
+**Request:** Owner: build the shopping list sync as designed in Step 44 ("please go with the native way": Claude builds every task itself, one review of the whole branch at the end).
+**Why:** The engine first, without a screen: reading and writing the Trilium note, comparing it with the app, the database part and the Edge Function. The Settings section follows in part 2.
+- **Reading the note** (`shoppingNote.js`): every text line is an item – a checkbox line (both ways Trilium writes them), a paragraph, a heading or a list item; a ticked box is noticed. Tags are dropped by a character scanner (as in Step 41, so the security scan stays quiet). **Writing** makes Trilium's own checkbox list, all unticked.
+- **Comparing** (`shoppingMerge.js`): the note has no hidden ids, so its lines are compared with what the last sync wrote (the "base"). A line found again is the same item (moved lines change nothing – the order comes from the app). Between two lines found again: as many changed lines as missing ones = renamed in place; otherwise the missing ones were deleted (→ ticked) and the others are new. An item changed, ticked or deleted in the app since the last sync is not touched (the app leads). A note emptied completely while 5 or more items are open changes nothing.
+- **Database** (migration `…v4_1_trilium_shopping.sql`): table `trilium_shopping_sync` (one row per user: note, switch, status, base); the app can only read its row and switch it on or off. Server functions to store the note, claim and finish a run, read the list and apply Trilium's changes – only to that user's items. A change in the app makes the sync due; the scheduler job `trilium-shopping` looks every minute and calls the function only when a sync is due (changed in the app, or 15 minutes since the last run).
+- **Edge Function** `trilium-sync`: new actions `shopping-note` (check a pasted note: it must exist and be a text note), `shopping-sync` (Sync now) and `shopping-scheduled` (the scheduler).
+
+**Commands run:**
+```bash
+git push origin origin/main:refs/heads/release/v4.1     # the integration branch for v4.1
+npx vitest run supabase/functions/_shared               # 149 passed (new: note 5, comparing 14, sync run 8)
+npm run db:reset && psql … < supabase/tests/database/24_trilium_shopping.test.sql   # 21/21; all DB tests 319+ ok
+docker start trilium-test && node scripts/trilium-local.mjs && npm run test:trilium # 24 passed (7 new, against the real Trilium)
+npm run lint && npm test -- --run && npm run build      # 419 unit tests passed
+npx supabase stop --no-backup && npm run db:start && npm run dev:push-keys && npx playwright test
+```
+
+**Files changed:**
+- `supabase/functions/_shared/shoppingNote.js` (+ test) – created: read and write the note.
+- `supabase/functions/_shared/shoppingMerge.js` (+ test) – created: compare the note with the app.
+- `supabase/functions/_shared/shoppingSync.js`, `shoppingScenarios.js`, `shoppingSync.test.js` – created: one sync run, its scenarios (in memory and against the real Trilium).
+- `supabase/functions/_shared/triliumState.js` – modified: the entity decoder is shared (`decodeEntities`); a broken number like `&#99999999;` no longer stops it.
+- `supabase/functions/_shared/trilium.js`, `triliumFake.js`, `triliumFixtures.js`, `triliumSync.real.js` – modified: test notes can have a type; an in-memory shopping list; the real-Trilium run includes the shopping scenarios.
+- `supabase/functions/trilium-sync/index.ts` – modified: the three shopping actions.
+- `supabase/migrations/20261211100000_v4_1_trilium_shopping.sql`, `supabase/tests/database/24_trilium_shopping.test.sql` – created.
+- `e2e/briefs.spec.js` – modified: wait for the window's fade-in before the contrast check.
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** The shopping list can be synced by the server; nothing shows in the app yet (part 2). No change to the live database until the release.
+**Issues & fixes:** The server role may not read `shopping_items` directly (v3 rules), so the sync reads the list through a new server function `shopping_items_of`. One test expected "delete + new" where a line replaced in the same spot is a rename by the agreed rule – the test was corrected. The end-to-end run (82 of 83) showed an older test that sometimes fails: the briefs test checked the colour contrast while the World news window was still fading in, so the text looked a little too faint. The test now waits until the fade is over (`e2e/briefs.spec.js`, 10 of 10 runs passed).
+**Commit:** `docs: shopping list sync part 1 (Step 45)`
