@@ -1707,3 +1707,47 @@ gh api -X PUT repos/mkalmutzke/habits/pulls/39/merge -f merge_method=merge
 **Result:** v4.1.0 is live on habits.mkalmutzke.com with both database changes on habits-test and production. The owner imported the widget package into Trilium; To-Do and Shopping work there.
 **Issues & fixes:** None. Still open for the owner: `git tag v4.1.0 && git push origin v4.1.0`.
 **Commit:** `docs: build log Step 58 (v4.1 released)`
+
+### Step 59 – v4.2 part 1: a picture per habit
+**Date:** 2026-12-12 10:45
+**Request:** Owner: "yes, please build v4.2" – Habits (with a habit picture), Briefs and Stats in Trilium, as designed in Step 51.
+**Why:** The habit picture comes first: the Trilium Habits page (next step) shows and changes it, and the app's habit window gets it too. How it works:
+- **Where pictures live:** a private storage bucket `habit-pictures` in Supabase. Each user has a folder named after their user id; database rules let only that user read, add, replace or delete the files in it. The bucket takes only WebP files up to 1 MB. The habit remembers its picture in a new column `habits.picture_path`, and a check makes sure it always points into the owner's own folder.
+- **Shrinking:** before the upload the browser draws the picture onto a canvas at most 1600 px wide or high and saves it as WebP, lowering the quality until it is under 1 MB. Only the pixels are kept, so the photo's location data never leaves the device.
+- **Order of saving:** the new file is uploaded first, then the habit points at it, then the old file is deleted – a failed step never leaves a habit pointing at a missing file. Deleting a habit deletes its picture too.
+- **Showing:** through short-lived signed links (valid for an hour, not kept in the device copy). The security rule for pictures (`img-src` in `vercel.json`) now also allows the Supabase address.
+- **App:** at the top of the "Edit habit" window: the picture (tap = full screen), **Take photo** (opens the camera on the phone), **Choose…** / **Change picture…** and **Remove**. Trilium will also take a dropped or pasted picture.
+- **Local test database:** `npm run db:start` now also starts the storage service (it was left out before because nothing used it).
+
+**Commands run:**
+```bash
+git checkout -B claude/practical-cray-h1nnmc origin/main   # restart the working branch after the v4.1 release
+git push origin origin/main:refs/heads/release/v4.2         # the integration branch for v4.2
+dockerd &                                                    # Docker wasn't running in the container
+npm run db:start                                             # after removing storage-api from its -x list
+psql … < supabase/tests/database/25_habit_pictures.test.sql  # inside the database container, 14/14
+npx vitest run
+npm run lint
+npm run build && npm run check:separation
+npm run dev:push-keys
+npx playwright test --trace off
+```
+
+**Files changed:**
+- `supabase/migrations/20261213100000_v4_2_habit_pictures.sql` – created: `habits.picture_path`, its folder check, the bucket and its four owner-only rules.
+- `supabase/tests/database/25_habit_pictures.test.sql` – created: 14 checks (column, private bucket, WebP only, 1 MB, own folder only for the habit and for the files, delete, anon).
+- `src/features/habits/picture.js` (+ `picture.test.js`) – created: size, file name, paste/drop helpers and the shrinking.
+- `src/features/habits/useHabitPicture.js` – created: the signed link, change and remove.
+- `src/features/habits/HabitPicture.jsx` (+ `HabitPicture.test.jsx`) – created: the picture block with its buttons and the full-screen view.
+- `src/features/habits/HabitModal.jsx`, `HabitSection.jsx`, `useHabits.js`, `habitData.js`, `habits.css` – modified: the picture in the habit window; the habit knows its picture; deleting a habit deletes its picture.
+- `vercel.json`, `src/vercelHeaders.test.js` – modified: pictures may come from Supabase; a test pins it.
+- `e2e/habits.spec.js` – modified: a picture is chosen, saved as WebP in the user's folder, shown through a signed link, replaced (the old file is deleted) and removed.
+- `package.json` – modified: `db:start` also starts the storage service.
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** In the app, open a habit (tap its name) – the window starts with the picture area. Live after the v4.2 release (the database change needs the owner's OK first).
+**Issues & fixes:**
+- Supabase blocks deleting storage files with plain SQL ("use the Storage API"); the database test sets the same flag the Storage API sets.
+- The database test first counted every habit in the local database (left over from the browser tests); it now looks only at its own habit.
+- The habit-reminder database test failed once at exactly 10:00 UTC – midnight in Kiritimati, the time zone it uses – and passed when run again; nothing to do with this step.
+**Commit:** `feat: a picture per habit (v4.2)`

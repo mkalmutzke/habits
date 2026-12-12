@@ -28,6 +28,12 @@ describe('framing rules (vercel.json)', () => {
     )
   })
 
+  it('pictures may come from the app and from Supabase only (v4.2 habit pictures)', () => {
+    for (const source of ['/embed.html', '/((?!embed\\.html).*)']) {
+      expect(header(rule(source), 'Content-Security-Policy')).toContain("img-src 'self' data: https://*.supabase.co;")
+    }
+  })
+
   it('the service worker never answers /embed.html with the app', () => {
     const sw = readFileSync(new URL('./sw.js', import.meta.url), 'utf8')
     expect(sw).toContain('denylist: [/^\\/embed\\.html/]')

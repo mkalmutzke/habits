@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import { createUser, openSettingsSection, openSignedIn, restAs } from './helpers.js'
+import { createUser, openSettingsSection, openSignedIn, restAs, sessionFor } from './helpers.js'
+import { localStack } from './local-stack.js'
 
 // Test plan v3 TS-H (habit week grid on What's up?), v2 TS-H/TS-O (cloud,
 // offline) and TS-S5 (isolation).
@@ -273,3 +274,50 @@ test('TS-O11 v3.3: with reduce motion, reordering still works', async ({ browser
   await page.mouse.up()
   await expect(habitNames(page)).toHaveText([/Read/, /Walk/])
 })
+
+// v4.2: a 1×1 PNG – enough for the browser to read, shrink and save as WebP
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
+
+test('v4.2 a habit gets a picture: shrunk to WebP, in the owner’s folder, removed again', async ({ page }) => {
+  const user = await createUser('picture')
+  await openSignedIn(page, user)
+  await addHabit(page, 'Walk the dog')
+  await page.getByRole('button', { name: 'Walk the dog – edit' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Edit habit' })
+  await expect(dialog.getByText('No picture yet.')).toBeVisible()
+
+  await dialog.getByLabel('Choose a picture').setInputFiles({ name: 'dog.png', mimeType: 'image/png', buffer: PNG })
+  await expect(dialog.getByRole('img', { name: 'Picture of Walk the dog' })).toBeVisible()
+  const [habit] = (await restAs(user, 'habits?select=picture_path')).body
+  expect(habit.picture_path).toMatch(new RegExp(`^${user.id}/[0-9a-f-]+-[0-9a-z]+\\.webp$`))
+  // the link the app shows is a signed one (the bucket is private)
+  expect(await dialog.getByRole('img', { name: 'Picture of Walk the dog' }).getAttribute('src')).toContain('/storage/v1/object/sign/habit-pictures/')
+
+  // full screen and back
+  await dialog.getByRole('button', { name: 'Show the picture of Walk the dog full screen' }).click()
+  await expect(page.getByRole('dialog', { name: 'Walk the dog' })).toBeVisible()
+  await page.getByRole('dialog', { name: 'Walk the dog' }).getByRole('button', { name: 'Close' }).click()
+
+  // a second picture replaces the first; the old file is deleted
+  await dialog.getByLabel('Choose a picture').setInputFiles({ name: 'dog2.png', mimeType: 'image/png', buffer: PNG })
+  await expect.poll(async () => (await restAs(user, 'habits?select=picture_path')).body[0].picture_path).not.toBe(habit.picture_path)
+  await expect.poll(() => pictureFiles(user)).toHaveLength(1)
+
+  await dialog.getByRole('button', { name: 'Remove' }).click()
+  await expect(dialog.getByText('No picture yet.')).toBeVisible()
+  expect((await restAs(user, 'habits?select=picture_path')).body).toEqual([{ picture_path: null }])
+  await expect.poll(() => pictureFiles(user)).toHaveLength(0)
+})
+
+// the files in the user's picture folder, as the user sees them
+async function pictureFiles(user) {
+  const stack = localStack()
+  const session = await sessionFor(user)
+  const response = await fetch(`${stack.url}/storage/v1/object/list/habit-pictures`, {
+    method: 'POST',
+    headers: { apikey: stack.publishable, Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ prefix: user.id }),
+  })
+  if (!response.ok) throw new Error(`list failed: ${response.status}`)
+  return response.json()
+}

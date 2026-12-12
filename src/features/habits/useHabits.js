@@ -4,6 +4,7 @@ import { useSave, useTable } from '../../shared/data/hooks.js'
 import { toDateKey } from '../../shared/utils/date.js'
 import { byPosition, planMove } from '../../shared/utils/position.js'
 import { dayChanges, nextStatus, reminderChanges, shapeHabits } from './habitData.js'
+import { removePictureFile, useHabitPicture } from './useHabitPicture.js'
 
 // Habits from the database (tables `habits` and `habit_completions`), shaped
 // like before – { id, name, emoji, createdAt, completions: ['YYYY-MM-DD', …] } –
@@ -15,6 +16,8 @@ export function useHabits(userId) {
   const reminderRows = useTable('habit_reminders')
   const groupRows = useTable('habit_groups')
   const save = useSave()
+  // v4.2: change or remove a habit's picture
+  const pictures = useHabitPicture(userId)
   // v3: the daily reminder of each habit (at most one), by habit id
   const remindersByHabit = useMemo(() => new Map(reminderRows.rows.map((row) => [row.habit_id, row])), [reminderRows.rows])
 
@@ -42,13 +45,16 @@ export function useHabits(userId) {
   }
 
   // Deleting a habit also deletes its check-offs (the database does that by
-  // itself; the other changes only update the screen at once).
+  // itself; the other changes only update the screen at once). v4.2: its
+  // picture file goes too.
   function deleteHabit(id) {
-    save([
+    const picture = habits.find((habit) => habit.id === id)?.picturePath
+    const saved = save([
       remove('habits', id),
       localOnly(remove('habit_completions', { habit_id: id })),
       localOnly(remove('habit_reminders', { habit_id: id })),
     ])
+    if (saved) removePictureFile(picture)
   }
 
   // v3.3 (§3.2): move the habit at `from` (order on screen) to `to`. Usually
@@ -106,5 +112,6 @@ export function useHabits(userId) {
     deleteHabit,
     moveHabit,
     cycleDay,
+    pictures,
   }
 }

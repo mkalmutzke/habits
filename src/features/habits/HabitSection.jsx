@@ -9,6 +9,7 @@ import EmptyState from './EmptyState.jsx'
 import { groupHabits, isMarked, nextStatus } from './habitData.js'
 import HabitGroups from './HabitGroups.jsx'
 import HabitModal from './HabitModal.jsx'
+import HabitPicture from './HabitPicture.jsx'
 import HabitMonthWindow from './HabitMonthWindow.jsx'
 import HabitWeekGrid from './HabitWeekGrid.jsx'
 import { MILESTONES, getStreak } from './streak.js'
@@ -26,7 +27,7 @@ const CONFETTI_MS = 1600
 // habits. Every app start begins with the groups, like the IBKR eye.
 function HabitSection({ page, habits: model, today, settings, pushOnThisDevice }) {
   const online = useOnline()
-  const { habits, groups = [], remindersByHabit, addHabit, editHabit, deleteHabit, moveHabit, cycleDay, loading } = model
+  const { habits, groups = [], remindersByHabit, addHabit, editHabit, deleteHabit, moveHabit, cycleDay, pictures, loading } = model
   // v3.8: breaks per habit and month (Settings; empty = no limit)
   const breakLimit = settings?.habit_break_limit ?? null
   // a new reminder starts at the default time with the channels that are on
@@ -169,6 +170,8 @@ function HabitSection({ page, habits: model, today, settings, pushOnThisDevice }
           key={`edit-${editing.id}`}
           open
           title="Edit habit"
+          // v4.2: the picture follows the habit as it changes (not the copy taken when the window opened)
+          picture={pictures && <HabitPicture habit={habits.find((habit) => habit.id === editing.id) ?? editing} pictures={pictures} online={online} />}
           initialName={editing.name}
           initialEmoji={editing.emoji}
           initialSubtitle={editing.subtitle}

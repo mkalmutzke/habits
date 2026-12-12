@@ -18,7 +18,7 @@
     "test:db": "supabase test db",
     "test:e2e": "playwright test",
     "test:trilium": "vitest run --config vitest.trilium.config.js",
-    "db:start": "supabase start -x studio,imgproxy,storage-api,logflare,vector,supavisor",
+    "db:start": "supabase start -x studio,imgproxy,logflare,vector,supavisor",
     "db:reset": "supabase db reset",
     "dev:push-keys": "node scripts/dev-push-keys.mjs"
   },
