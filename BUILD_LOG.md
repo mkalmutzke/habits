@@ -1897,3 +1897,23 @@ git merge origin/main
 Owner's steps: add a picture to a habit in the app; download the Trilium widget package again and import it, keep the new "Habits app" folder and delete the old one; `git tag v4.2.0 && git push origin v4.2.0`.
 **Issues & fixes:** None.
 **Commit:** `docs: log the v4.2.0 release`
+
+### Step 65 – Session handoff
+**Date:** 2026-12-12 11:25
+**Request:** Owner: "wrap up /handoff".
+**Why:** Save the session's state so the next session starts where this one stopped.
+
+**Commands run:**
+```bash
+git status -sb && git log --oneline origin/main..HEAD
+gh api "repos/mkalmutzke/habits/pulls?state=open"
+git ls-remote --tags origin
+```
+
+**Files changed:**
+- `docs/NEXT_SESSION.md` – modified: "Where we stopped" rewritten for v4.2.0 (live versions, owner's open steps, open PRs, next topics); new tooling quirks (storage deletes in pgTAP, embed effects, push after merge).
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** The next session sees v4.2.0 as live and the owner's open steps (picture test, re-import the widget package, tags v4.1.0 and v4.2.0).
+**Issues & fixes:** None.
+**Commit:** `docs: session handoff (Step 65)`
