@@ -1,8 +1,9 @@
 import Placeholder from './Placeholder.jsx'
+import TodosPage from './todos/TodosPage.jsx'
 
-// Which component shows which page (see pages.js). Filled in page by page;
-// a page without its own component yet shows a short placeholder.
-const COMPONENTS = {}
+// Which component shows which page (see pages.js). A page without its own
+// component yet shows a short placeholder.
+const COMPONENTS = { todos: TodosPage }
 
 export function pageComponent(page) {
   return COMPONENTS[page] ?? Placeholder

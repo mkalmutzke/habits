@@ -1,0 +1,97 @@
+/* v4.1: the To-Do page in Trilium – three columns on a wide note, one
+   under the other on a narrow one. */
+.todos-desk {
+  display: grid;
+  grid-template-columns: minmax(240px, 320px) minmax(0, 1fr) minmax(280px, 400px);
+  gap: 20px;
+  align-items: start;
+}
+
+.todos-col {
+  min-width: 0;
+}
+
+.todos-lists,
+.todos-detail {
+  position: sticky;
+  top: 14px;
+  max-height: calc(100vh - 28px);
+  overflow-y: auto;
+}
+
+.todos-detail {
+  padding-left: 20px;
+  border-left: 1px solid var(--line-soft);
+}
+
+/* Every column is always visible, so "back" links have nowhere to go. */
+.todos-desk .back-link {
+  display: none;
+}
+
+.history-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 14px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.history-link.active {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+
+.history-day {
+  margin-top: 18px;
+}
+
+.history-day-title {
+  margin: 0 0 8px;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.history-count {
+  color: var(--ink-faint);
+}
+
+.todos-pick {
+  margin-top: 40px;
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .todos-desk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .todos-lists,
+  .todos-detail {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .todos-detail {
+    padding: 20px 0 0;
+    border-top: 1px solid var(--line-soft);
+    border-left: 0;
+  }
+}
+
+/* The add bar stays under its list here (on a phone it is fixed at the bottom). */
+.todos-desk .bottom-dock {
+  position: static;
+  margin-top: 20px;
+  padding: 0;
+  border: 0;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
