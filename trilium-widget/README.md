@@ -9,6 +9,7 @@ one **Web View** note per widget. Nothing in this folder runs inside Trilium.
 | To-Do    | `https://habits.mkalmutzke.com/embed.html?page=todos`    |
 | Shopping | `https://habits.mkalmutzke.com/embed.html?page=shopping` |
 | Habits   | `https://habits.mkalmutzke.com/embed.html?page=habits`   |
+| Briefs   | `https://habits.mkalmutzke.com/embed.html?page=briefs` – all briefs as tabs; subnotes World news, Canada jobs, IBKR morning add `&part=world`, `jobs`, `ibkr` |
 
 ## Files
 
