@@ -1,4 +1,4 @@
-// Sets up a FRESH local Trilium for the sync tests (npm run test:trilium) –
+// Sets up a FRESH local Trilium for the widget package test (npm run test:trilium) –
 // never a real one: it creates a new document and a throwaway password.
 // Start Trilium first:
 //   docker run -d --name trilium-test -p 8080:8080 triliumnext/trilium:latest

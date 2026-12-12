@@ -32,7 +32,7 @@ function sameRule(a, b) {
 
 const normalDays = ruleDays
 
-// The due date of the next task: shared with the server (trilium-sync).
+// The due date of the next task: shared with the server (supabase/functions/_shared).
 export { nextDueDate } from '../../../supabase/functions/_shared/repeatRule.js'
 
 const UNITS = { daily: 'days', weekly: 'weeks', monthly: 'months', yearly: 'years' }

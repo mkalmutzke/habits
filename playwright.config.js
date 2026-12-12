@@ -28,7 +28,7 @@ export default defineConfig({
     { name: 'laptop', use: { ...devices['Desktop Chrome'] }, testMatch: /[\\/](habits|a11y|today|shell)\.spec\.js$/ },
   ],
   webServer: {
-    command: `npx vite build && npx vite preview --port ${PORT} --strictPort --host 127.0.0.1`,
+    command: `node trilium-widget/build.mjs && npx vite build && npx vite preview --port ${PORT} --strictPort --host 127.0.0.1`,
     env: {
       VITE_SUPABASE_URL: stack.url,
       VITE_SUPABASE_PUBLISHABLE_KEY: stack.publishable,

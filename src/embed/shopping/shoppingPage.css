@@ -1,0 +1,25 @@
+/* v4.1: the Shopping page in Trilium – one calm column. */
+.shopping-page {
+  max-width: 560px;
+}
+
+.shopping-page-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.shopping-page-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 600;
+}
+
+.shopping-keys {
+  margin: 18px 0 0;
+  font-size: 0.8rem;
+  color: var(--ink-faint);
+}

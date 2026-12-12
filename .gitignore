@@ -38,3 +38,6 @@ playwright-report/
 
 # v4.0: the local test Trilium's token (scripts/trilium-local.mjs)
 .trilium-local
+
+# v4.1: the Trilium widget package is built by trilium-widget/build.mjs
+public/trilium/

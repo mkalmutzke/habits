@@ -31,21 +31,28 @@ function makeClient() {
 
 // Wraps the signed-in part of the app. `key={userId}` on this component (see
 // App) gives every user a fresh, separate cache – data never mixes between users.
-function DataProvider({ userId, children }) {
+// v4.1: `cacheName` gives the Trilium pages (src/embed) their own device copy.
+function DataProvider({ userId, cacheName = cacheKey(userId), children }) {
   const [client] = useState(makeClient)
   const [persister] = useState(() =>
-    createSyncStoragePersister({ storage: safeStorage(), key: cacheKey(userId) }),
+    createSyncStoragePersister({ storage: safeStorage(), key: cacheName }),
   )
 
   return (
     <PersistQueryClientProvider
       client={client}
-      persistOptions={{ persister, maxAge: MAX_AGE_MS, buster: CACHE_VERSION }}
+      persistOptions={{ persister, maxAge: MAX_AGE_MS, buster: CACHE_VERSION, dehydrateOptions: { shouldDehydrateQuery } }}
     >
       <RealtimeBridge userId={userId} />
       {children}
     </PersistQueryClientProvider>
   )
+}
+
+// Loaded data is saved, except queries marked `meta: { persist: false }`
+// (v4.1: the Trilium widgets switch check must always be asked fresh).
+function shouldDehydrateQuery(query) {
+  return query.state.status === 'success' && query.meta?.persist !== false
 }
 
 function RealtimeBridge({ userId }) {

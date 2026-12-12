@@ -1,0 +1,9 @@
+{
+  "appOrigin": "https://habits.mkalmutzke.com",
+  "triliumOrigin": "https://notes.mkalmutzke.com",
+  "folder": { "title": "Habits app", "icon": "bx bx-grid-alt" },
+  "notes": [
+    { "title": "To-Do", "page": "todos", "icon": "bx bx-check-square" },
+    { "title": "Shopping", "page": "shopping", "icon": "bx bx-cart" }
+  ]
+}

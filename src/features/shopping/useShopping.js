@@ -14,6 +14,13 @@ export function useShopping(userId) {
   const addItem = (title) =>
     save(insert('shopping_items', { id: newId(), user_id: userId, title, ticked_at: null, position: nextPosition(table.rows), created_at: nowIso() }))
 
+  // v4.1 (Trilium Shopping page): several at once, in this order (a pasted list)
+  function addItems(titles) {
+    const start = nextPosition(table.rows)
+    const now = nowIso()
+    return save(insert('shopping_items', titles.map((title, index) => ({ id: newId(), user_id: userId, title, ticked_at: null, position: start + index, created_at: now }))))
+  }
+
   const toggleItem = (item) => save(update('shopping_items', item.id, { ticked_at: item.ticked_at ? null : nowIso() }))
 
   const renameItem = (item, title) => save(update('shopping_items', item.id, { title }))
@@ -30,5 +37,5 @@ export function useShopping(userId) {
     if (rows.length > 0) save(insert('shopping_items', rows.map(({ updated_at: _updatedAt, ...row }) => row)))
   }
 
-  return { items, loading: table.loading, addItem, toggleItem, renameItem, clearTicked, restoreItems }
+  return { items, loading: table.loading, addItem, addItems, toggleItem, renameItem, clearTicked, restoreItems }
 }
