@@ -21,7 +21,8 @@ const SHOWN_DAYS = 4
 // v3.8 (owner): a dot has three states – tap = done, tap again = break (a
 // violet ring with a pause sign; keeps the streak), tap again = nothing.
 // While a habit is on a break, its streak shows a pause sign instead of the flame.
-function HabitWeekGrid({ habits, today, onToggle, onEdit, onMove, breakLimit = null, disabled = false, label = 'Habits, last days' }) {
+// v4.2: `editLabel` names what the habit's text does ("details" in Trilium).
+function HabitWeekGrid({ habits, today, onToggle, onEdit, onMove, breakLimit = null, disabled = false, label = 'Habits, last days', editLabel = 'edit' }) {
   const days = getRollingDays(today).slice(-SHOWN_DAYS)
   const sortable = Boolean(onMove)
   const { containerRef, drag, announcement, gripProps, rowStyle } = useDragReorder({ count: habits.length, onMove: onMove ?? (() => {}), nameOf: (index) => habits[index]?.name ?? '' })
@@ -99,7 +100,7 @@ function HabitWeekGrid({ habits, today, onToggle, onEdit, onMove, breakLimit = n
               )}
               <span role="rowheader" className="wg-head-cell">
                 {onEdit ? (
-                  <button type="button" className="wg-habit" onClick={() => onEdit(habit)} aria-label={`${name} – edit`}>
+                  <button type="button" className="wg-habit" onClick={() => onEdit(habit)} aria-label={`${name} – ${editLabel}`}>
                     <HabitLabel habit={habit} />
                   </button>
                 ) : (

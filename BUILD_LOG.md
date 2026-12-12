@@ -1751,3 +1751,32 @@ npx playwright test --trace off
 - The database test first counted every habit in the local database (left over from the browser tests); it now looks only at its own habit.
 - The habit-reminder database test failed once at exactly 10:00 UTC – midnight in Kiritimati, the time zone it uses – and passed when run again; nothing to do with this step.
 **Commit:** `feat: a picture per habit (v4.2)`
+
+### Step 60 – v4.2 part 2: the Habits page in Trilium
+**Date:** 2026-12-12 11:20
+**Request:** Owner: "yes, please build v4.2" – the habits section in Trilium, with the habit picture in the details (design Step 51).
+**Why:** A third Web View note, "Habits", showing `embed.html?page=habits`. It uses the app's own habit card, so ticking, breaks, streaks, groups, Habit months and New habit work exactly as on the phone, live in both directions. What is new for Trilium:
+- **Two columns:** the habit card on the left (always open), the selected habit's details on the right – one under the other on a narrow note. A habit's name selects it (its button says "… – details" instead of "… – edit"); the first habit is selected to start with.
+- **Details:** the picture with Take photo / Change picture… / Remove, plus **drop a picture onto it** or **paste one anywhere on the page** (not while typing in a field); then "In a row", "This month" (done days and breaks), the reminder and the group; **Edit habit…** opens the app's own habit window (without the picture – it is already next to it).
+- **Shared parts:** the "Edit habit" window became its own component (`HabitEditModal`), used by the app and by Trilium, and the reminder defaults moved to `reminderDefaults.js`.
+
+**Commands run:**
+```bash
+npx vitest run
+npm run lint
+npm run build && npm run check:separation
+npx playwright test e2e/embed.spec.js -g "Habits page" --trace off
+```
+
+**Files changed:**
+- `src/embed/habits/HabitsPage.jsx`, `HabitDetails.jsx`, `habitFacts.js` (+ `habitFacts.test.js`), `habitsPage.css` – created: the page, the details panel and its lines.
+- `src/features/habits/HabitEditModal.jsx`, `reminderDefaults.js` – created: the shared "Edit habit" window and reminder defaults.
+- `src/features/habits/HabitSection.jsx`, `HabitWeekGrid.jsx`, `HabitGroups.jsx` – modified: `onSelect` / `alwaysOpen` for Trilium, the button label ("edit" or "details"), the shared edit window.
+- `src/embed/pages.js`, `registry.js`, `pages.test.js` – modified: the page `habits`.
+- `trilium-widget/widgets.json`, `package.test.js`, `README.md` – modified: the note "Habits" in the package.
+- `e2e/embed.spec.js` – modified: the Habits page – details, ticking, a dropped and a pasted picture, another habit's details, the edit window, accessibility.
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** After the v4.2 release: download the package again in Settings → Trilium widgets and import it – the folder gets a third note, "Habits".
+**Issues & fixes:** None.
+**Commit:** `feat: Habits page in Trilium (v4.2)`

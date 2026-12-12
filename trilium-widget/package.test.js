@@ -14,7 +14,7 @@ describe('buildPackage', () => {
     const [folder] = real
     expect(folder.title).toBe('Habits app')
     expect(folder.type).toBe('text')
-    expect(folder.children.map((note) => note.title)).toEqual(['To-Do', 'Shopping'])
+    expect(folder.children.map((note) => note.title)).toEqual(['To-Do', 'Shopping', 'Habits'])
     for (const note of folder.children) {
       expect(note.type).toBe('webView')
       expect(note.notePath).toEqual([folder.noteId, note.noteId])
