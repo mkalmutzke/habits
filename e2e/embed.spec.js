@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { createUser, openSettingsSection, openSignedIn, restAs } from './helpers.js'
@@ -244,4 +245,53 @@ test('v4.2 Habits page: the grid, a habit’s details, a picture dropped and pas
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByRole('article', { name: 'Read 10 pages – details' })).toBeVisible()
   expect((await restAs(user, 'habits?select=name&order=position')).body).toEqual([{ name: 'Walk' }, { name: 'Read 10 pages' }])
+})
+
+// v4.2: a brief as brief-ingest stores it. Only the server writes briefs, and
+// only for the owner account – so the test writes it straight into the local
+// test database (its Docker container).
+function storeBrief(user, kind, headline) {
+  const content = JSON.stringify({ sections: [{ heading: 'Top', items: [{ headline, url: 'https://example.com/a', source: 'Example' }] }] })
+  const sql = `insert into public.briefs (user_id, kind, for_day, content) values ('${user.id}', '${kind}', current_date, $json$${content}$json$::jsonb)`
+  execFileSync('docker', ['exec', 'supabase_db_habit-tracker', 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-c', sql])
+}
+
+test('v4.2 Briefs page: tabs, opening marks a brief as seen, a subnote shows one brief, a brief switched off says so', async ({ page }) => {
+  const user = await createUser('embed-briefs')
+  await setSwitch(user, true)
+  storeBrief(user, 'world', 'Something happened in the world')
+  storeBrief(user, 'jobs', 'A new job programme')
+  await openSignedIn(page, user, '/embed.html?page=briefs')
+
+  // the tabs in the order of the subnotes; the first one is open – and seen
+  const tabs = page.getByRole('tablist', { name: 'Briefs' }).getByRole('tab')
+  await expect(tabs).toHaveText(['World news', /^Canada jobs brief/, 'Morning brief'])
+  await expect(page.getByRole('heading', { name: 'World news', level: 1 })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Something happened in the world/ })).toHaveAttribute('href', 'https://example.com/a')
+  await expect.poll(async () => (await restAs(user, 'briefs?select=seen_on&kind=eq.world')).body[0].seen_on).not.toBeNull()
+  // the jobs brief is still new (amber dot) until its tab is opened
+  expect((await restAs(user, 'briefs?select=seen_on&kind=eq.jobs')).body[0].seen_on).toBeNull()
+  await expect(tabs.nth(1)).toContainText('(new)')
+  await tabs.nth(1).click()
+  await expect(page.getByRole('link', { name: /A new job programme/ })).toBeVisible()
+  await expect.poll(async () => (await restAs(user, 'briefs?select=seen_on&kind=eq.jobs')).body[0].seen_on).not.toBeNull()
+  await shot(page, 'embed-briefs')
+  const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  expect(axe.violations.map((violation) => `${violation.id}: ${violation.nodes.length}`)).toEqual([])
+
+  // a subnote: one brief, no tabs
+  await page.goto('/embed.html?page=briefs&part=ibkr')
+  await expect(page.getByRole('heading', { name: 'Morning brief', level: 1 })).toBeVisible()
+  await expect(page.getByText(/No brief yet/)).toBeVisible()
+  await expect(page.getByRole('tablist')).toHaveCount(0)
+
+  // switched off in the app's Settings → the subnote says so; the tab goes
+  await restAs(user, 'user_settings?on_conflict=user_id', {
+    method: 'POST',
+    headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+    body: JSON.stringify({ user_id: user.id, brief_ibkr_on: false }),
+  })
+  await expect(page.getByRole('heading', { name: 'Morning brief – switched off in the app' })).toBeVisible({ timeout: 15_000 })
+  await page.goto('/embed.html?page=briefs')
+  await expect(page.getByRole('tablist', { name: 'Briefs' }).getByRole('tab')).toHaveCount(2)
 })

@@ -11,7 +11,8 @@ import { pageComponent } from './registry.js'
 // A page of the app shown inside Trilium (v4.1). Same sign-in and the same
 // database rules as the app; nothing is loaded until the Trilium widgets are
 // switched on (EmbedGate). Its own device copy, apart from the app's.
-function EmbedApp({ page }) {
+// v4.2: `part` – one part of a page (a subnote), or null.
+function EmbedApp({ page, part = null }) {
   const { session, loading } = useSession()
 
   if (!page) return <UnknownPage />
@@ -30,7 +31,7 @@ function EmbedApp({ page }) {
     <DataProvider key={session.user.id} userId={session.user.id} cacheName={cacheKey(`embed:${session.user.id}`)}>
       <EmbedGate>
         <main className="embed-page">
-          {createElement(pageComponent(page), { page, user: session.user })}
+          {createElement(pageComponent(page), { page, part, user: session.user })}
         </main>
       </EmbedGate>
     </DataProvider>

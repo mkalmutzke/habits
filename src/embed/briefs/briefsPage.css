@@ -1,0 +1,51 @@
+/* v4.2: the Briefs page in Trilium – tabs on top, the brief below, as
+   readable as in the app's brief window. */
+.briefs-page {
+  display: grid;
+  gap: 16px;
+  max-width: 52rem;
+  margin: 0 auto;
+}
+
+.brief-panel-head h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.brief-panel-date {
+  margin: 2px 0 0;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.brief-panel .brief-body {
+  margin-top: 12px;
+}
+
+.brief-tab-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--amber);
+  vertical-align: middle;
+}
+
+/* The tabs fill the width and share it equally (the app's tabs are fixed
+   84 px for short words; brief names are longer). */
+.briefs-page .view-tabs {
+  justify-self: stretch;
+}
+
+.briefs-page .view-tab {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  padding: 8px 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

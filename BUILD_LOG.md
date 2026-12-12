@@ -1780,3 +1780,39 @@ npx playwright test e2e/embed.spec.js -g "Habits page" --trace off
 **Result:** After the v4.2 release: download the package again in Settings → Trilium widgets and import it – the folder gets a third note, "Habits".
 **Issues & fixes:** None.
 **Commit:** `feat: Habits page in Trilium (v4.2)`
+
+### Step 61 – v4.2 part 3: the Briefs page in Trilium, with a subnote per brief
+**Date:** 2026-12-12 11:40
+**Request:** Owner: "yes, please build v4.2" – a "Briefs" note with a subnote per brief, the same content and links as in the app (design Step 51).
+**Why:**
+- **Briefs note:** `embed.html?page=briefs` shows the briefs that are on as tabs (World news, the job brief, the morning brief – with the names set in the app), each with an amber dot while it is new. **Subnotes** World news, Canada jobs and IBKR morning show one brief full width: `&part=world`, `jobs`, `ibkr`.
+- **Same content:** the inside of the app's brief window became its own component (`BriefBody`), used by the window and by this page – headings, link cards, the numbered world list, the footer.
+- **Seen:** showing a brief marks it as seen, so the amber dot also goes away on the phone. A brief switched off in Settings → Daily briefs loses its tab, and its subnote says "… – switched off in the app".
+- **Subnotes in the package:** a widget in `widgets.json` can now have `children`; each becomes a Web View subnote with the same page and its own `part`. The note ids of the v4.1 notes stay the same. Checked by importing the package into a real Trilium in Docker.
+
+**Commands run:**
+```bash
+docker start trilium-test || docker run -d --name trilium-test -p 8080:8080 triliumnext/trilium:v0.108.0
+node scripts/trilium-local.mjs && npm run test:trilium
+npx vitest run
+npm run lint
+npm run build && npm run check:separation
+npx playwright test e2e/embed.spec.js -g "Briefs page" --trace off
+npx playwright test e2e/briefs.spec.js --trace off
+```
+
+**Files changed:**
+- `src/embed/briefs/BriefsPage.jsx`, `briefsPage.css` – created: the page, its tabs and one brief.
+- `src/embed/SwitchedOff.jsx` – created: "… – switched off in the app" (also for Stats).
+- `src/features/briefs/BriefWindow.jsx` – modified: `BriefBody` on its own.
+- `src/embed/pages.js` (+ `pages.test.js`), `main.jsx`, `EmbedApp.jsx`, `registry.js` – modified: the page `briefs` and parts (`?part=`).
+- `trilium-widget/package.js`, `package.test.js`, `package.real.js`, `widgets.json`, `README.md` – modified: subnotes.
+- `e2e/embed.spec.js` – modified: tabs, seen, a subnote, a brief switched off, accessibility.
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** After the release and a new import: "Briefs" in the Trilium folder, with three subnotes.
+**Issues & fixes:**
+- The page froze at first (React: "maximum update depth exceeded"). Marking a brief as seen changes the save hook's state, which gives the page a new "seen" function; the effect watching that function fired again before the first save had arrived, and so on. It now asks once per brief and day.
+- The app's tabs are 84 px wide (for "Today", "Week"); brief names didn't fit and the highlight slid to the wrong place. On this page the tabs share the full width.
+- Briefs are written only by the server for the owner account, so the browser test writes its briefs straight into the local test database.
+**Commit:** `feat: Briefs page in Trilium (v4.2)`
