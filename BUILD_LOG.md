@@ -1874,3 +1874,26 @@ npx playwright test --trace off   # the whole suite, all four parts
 **Result:** Settings → About shows "Version 4.2.0". Live after the release steps above.
 **Issues & fixes:** None.
 **Commit:** `chore: version 4.2.0`
+
+### Step 64 – v4.2.0 released
+**Date:** 2026-12-12 11:05
+**Request:** Owner: "yes go ahead please" – apply the v4.2 database change to habits-test and production, then merge the release PR.
+**Why:** The app's habit pictures need the new column and the private picture bucket in each cloud database before the new app version goes live.
+
+**Commands run:**
+```bash
+# through the Supabase connector (execute_sql), first habits-test, then production,
+# each in one transaction: the migration + its row in supabase_migrations.schema_migrations
+#   supabase/migrations/20261213100000_v4_2_habit_pictures.sql
+# check on both: column picture_path, constraint, bucket (private, 1 MB, WebP), 4 policies, version recorded
+gh api -X PUT repos/mkalmutzke/habits/pulls/45/merge -f merge_method=merge
+git merge origin/main
+```
+
+**Files changed:**
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** Both databases have the picture column, the private bucket "habit-pictures" and its four owner-only rules. Release PR #45 is merged into `main` (630a183); Vercel publishes v4.2.0.
+Owner's steps: add a picture to a habit in the app; download the Trilium widget package again and import it, keep the new "Habits app" folder and delete the old one; `git tag v4.2.0 && git push origin v4.2.0`.
+**Issues & fixes:** None.
+**Commit:** `docs: log the v4.2.0 release`
