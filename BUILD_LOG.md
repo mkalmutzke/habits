@@ -1580,3 +1580,32 @@ npm run lint && npx vitest run && npm run build && node scripts/check-separation
 **Result:** `/embed.html?page=todos` (switched on) shows the To-Do page. In Trilium it is the "To-Do" note once the package is imported – after the release.
 **Issues & fixes:** The first screenshot showed the History button as a plain purple link with its text at the top; it now looks like the other buttons. Three embed tests from Step 53 waited for the placeholder's "To-Do" heading and failed in the full run; they now wait for the real page ("All").
 **Commit:** `docs: build log Step 54 (v4.1 part 2)`
+
+### Step 55 – v4.1 part 3: the Shopping page in Trilium
+**Date:** 2026-12-12 16:20
+**Request:** Owner: "please build. v4.1" – the Shopping widget (design board "Shopping").
+**Why:** Same list as in the app, made for a keyboard:
+- **Always ready to type:** the field is always there. Enter adds the item and keeps the field ready for the next one; in the app, each item needs a tap on ＋.
+- **Pasting a list:** several lines pasted at once become one item per line, in that order. Blank lines are left out, and at most 50 items go in at once, so pasting a whole note by mistake stays a small mistake. A short message says how many were added.
+- **Click ticks**, F2 or a double click renames, and "Clear ticked" has Undo – the same as in the app.
+- Drag to reorder from the design is left out: the app's shopping list has no order to change either (open items stay in the order they were added).
+- New in the app's shopping hook: `addItems` saves several items in one go with positions one after the other. Adding them one by one could give two items the same position.
+
+**Commands run:**
+```bash
+npx vitest run src/embed/shopping
+npx playwright test e2e/embed.spec.js --project phone --trace off -g "Shopping page"
+npx vitest run
+```
+
+**Files changed:**
+- `src/embed/shopping/ShoppingPage.jsx`, `shoppingPage.css` – created: the page.
+- `src/embed/shopping/paste.js` (+ test) – created: a pasted text → items (at most 50).
+- `src/features/shopping/useShopping.js` – modified: `addItems`.
+- `src/embed/registry.js` – modified: `?page=shopping` shows the Shopping page.
+- `e2e/embed.spec.js` – modified: Enter keeps the field, pasted list, tick, clear, undo, double-click rename.
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** `/embed.html?page=shopping` (switched on) shows the Shopping page; in Trilium the "Shopping" note after the release.
+**Issues & fixes:** None.
+**Commit:** `docs: build log Step 55 (v4.1 part 3)`
