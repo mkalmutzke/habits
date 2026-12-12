@@ -1847,3 +1847,30 @@ gh api -X PUT repos/mkalmutzke/habits/pulls/40/merge -f merge_method=merge   # p
 **Result:** After the release and a new import: "Stats" in the Trilium folder, with subnotes Garmin and Servers.
 **Issues & fixes:** None. PR #40 (part 1) merged into `release/v4.2` with all checks green.
 **Commit:** `feat: Stats page in Trilium (v4.2)`
+
+### Step 63 – Version 4.2.0 and the release steps
+**Date:** 2026-12-12 12:15
+**Request:** Owner: "yes, please build v4.2" – finish the version.
+**Why:** v4.2 is complete: habit pictures (Step 59) and the Trilium pages Habits, Briefs and Stats (Steps 60–62). The version shows in Settings → About and is written into the widget package.
+
+**Release steps:**
+1. **Database (needs the owner's OK):** one migration, `20261213100000_v4_2_habit_pictures.sql` (the picture column and the private bucket) – on habits-test first, then production. Nothing to delete this time.
+2. **Merge** the release PR `release/v4.2` → `main` (Vercel publishes it).
+3. **Try it:** in the app, open a habit and add a picture. Then Settings → Trilium widgets → download the package again → in Trilium, import it into the same place. Trilium adds a second "Habits app" folder next to the old one: keep the new one (it has Habits, Briefs and Stats) and delete the old one.
+4. **Tag:** `git tag v4.2.0 && git push origin v4.2.0` (and `v4.1.0` if not pushed yet).
+
+**Commands run:**
+```bash
+npm version 4.2.0 --no-git-tag-version
+npx vitest run src/features/about
+npx playwright test --trace off   # the whole suite, all four parts
+```
+
+**Files changed:**
+- `package.json`, `package-lock.json` – modified: version 4.2.0.
+- `src/features/about/AboutPage.test.jsx`, `e2e/shell.spec.js` – modified: expect 4.2.0.
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** Settings → About shows "Version 4.2.0". Live after the release steps above.
+**Issues & fixes:** None.
+**Commit:** `chore: version 4.2.0`
