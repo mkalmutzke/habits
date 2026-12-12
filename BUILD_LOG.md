@@ -1651,3 +1651,35 @@ npx playwright test --trace off              # whole suite
 **Result:** Settings has only "Trilium widgets". At the release the owner also deletes the Edge Function in both Supabase projects (`npx supabase functions delete trilium-sync`).
 **Issues & fixes:** The deletions were first committed together with an unrelated test fix (they had been staged earlier); both commits were redone before pushing, so each holds only its own change.
 **Commit:** `docs: build log Step 56 (v4.1 part 4)`
+
+### Step 57 – Version 4.1.0 and the release steps
+**Date:** 2026-12-12 16:45
+**Request:** Owner: "please build. v4.1" – finish the version.
+**Why:** v4.1 is complete: the widget package, the switch with its guide, the To-Do and Shopping pages, and the old sync retired (Steps 53–56). The version number shows in Settings → About and is written into the widget package, so Trilium shows which app version a package belongs to.
+
+**Release steps for the owner** (Claude can't log in to Supabase or push tags from the cloud container):
+1. **Test project first:** check that `supabase/.temp/project-ref` is `habits-test`, then `npx supabase db push` (two migrations: the switch, and retiring the sync), then `npx supabase functions delete trilium-sync`.
+2. **Production:** link the production project, run `npx supabase db push` and `npx supabase functions delete trilium-sync`, then link back to `habits-test`.
+3. **Merge** the release PR `release/v4.1` → `main` (Vercel publishes it).
+4. **Try it:**
+   - In the app, open Settings → Trilium widgets, switch it on and download `habits-trilium-widgets.zip`.
+   - In Trilium (notes.mkalmutzke.com), right-click a note → Import into note → choose the file → Import.
+   - Open "To-Do", sign in with the code from the email, and check that Settings says "Connected".
+5. **Tidy up in Trilium:** the notes the old sync created (the v4.0 to-do tree) aren't needed any more and can be deleted by hand.
+6. **Tag:** `git tag v4.1.0 && git push origin v4.1.0`.
+
+**Commands run:**
+```bash
+npm version 4.1.0 --no-git-tag-version
+npx vitest run src/features/about
+npx playwright test e2e/shell.spec.js --trace off
+```
+
+**Files changed:**
+- `package.json`, `package-lock.json` – modified: version 4.1.0.
+- `src/features/about/AboutPage.test.jsx`, `e2e/shell.spec.js` – modified: expect 4.1.0.
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** Settings → About shows "Version 4.1.0". Live after the release steps above.
+**Issues & fixes:** None.
+**Commit:** `chore: version 4.1.0`
