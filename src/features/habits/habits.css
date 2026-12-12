@@ -780,3 +780,66 @@ span.wg-habit {
 .hm-detail-status.break {
   color: var(--break);
 }
+
+/* ---------- Habit picture (v4.2) ---------- */
+/* At the top of the habit window (and in the habit details in Trilium):
+   the picture, then Take photo / Choose… / Remove. Tap it for full screen. */
+.habit-picture {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+  border-radius: var(--radius);
+  outline-offset: 2px;
+}
+
+.habit-picture.drop-over {
+  outline: 2px dashed var(--teal);
+}
+
+.habit-picture-show {
+  display: block;
+  padding: 0;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+  cursor: zoom-in;
+}
+
+.habit-picture-show img {
+  display: block;
+  width: 100%;
+  max-height: 220px;
+  object-fit: cover;
+}
+
+.habit-picture-empty {
+  margin: 0;
+  padding: 14px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.habit-picture-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.habit-picture-busy {
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+
+.picture-viewer img {
+  display: block;
+  max-width: 100%;
+  max-height: 75vh;
+  margin: 0 auto;
+  object-fit: contain;
+}

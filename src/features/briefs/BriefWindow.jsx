@@ -9,7 +9,6 @@ import './briefs.css'
 // v3.9: `title` is the brief's name from Settings (default: the usual one).
 function BriefWindow({ kind, title, brief, today, onSeen, onClose }) {
   const meta = BRIEFS[kind]
-  const content = brief?.content
 
   // seen as soon as it is opened (the amber dot goes away on all devices)
   useEffect(() => {
@@ -20,6 +19,17 @@ function BriefWindow({ kind, title, brief, today, onSeen, onClose }) {
 
   return (
     <Modal open wide className={`brief-window brief-${kind}`} onClose={onClose} title={title ?? meta.title} subtitle={briefDate(brief, today)}>
+      <BriefBody kind={kind} brief={brief} today={today} />
+    </Modal>
+  )
+}
+
+// v4.2: the brief itself – also the Briefs page in Trilium.
+export function BriefBody({ kind, brief, today }) {
+  const meta = BRIEFS[kind]
+  const content = brief?.content
+  return (
+    <>
       {content ? (
         <div className="brief-body">
           {brief.for_day !== today && <p className="brief-old">This is the last brief – today’s hasn’t arrived (yet).</p>}
@@ -45,7 +55,7 @@ function BriefWindow({ kind, title, brief, today, onSeen, onClose }) {
       <p className="brief-footer">
         {meta.footer} Next brief: {meta.schedule}.
       </p>
-    </Modal>
+    </>
   )
 }
 

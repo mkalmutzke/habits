@@ -1,4 +1,4 @@
-# Trilium widgets (v4.1)
+# Trilium widgets (v4.1, v4.2)
 
 Pages of the Habits app shown inside Trilium, reading and writing the Habits
 database directly. Trilium only gets **data**: a folder note "Habits app" with
@@ -8,6 +8,9 @@ one **Web View** note per widget. Nothing in this folder runs inside Trilium.
 |----------|----------------------------------------------------------|
 | To-Do    | `https://habits.mkalmutzke.com/embed.html?page=todos`    |
 | Shopping | `https://habits.mkalmutzke.com/embed.html?page=shopping` |
+| Habits   | `https://habits.mkalmutzke.com/embed.html?page=habits`   |
+| Briefs   | `https://habits.mkalmutzke.com/embed.html?page=briefs` – all briefs as tabs; subnotes World news, Canada jobs, IBKR morning add `&part=world`, `jobs`, `ibkr` |
+| Stats    | `https://habits.mkalmutzke.com/embed.html?page=stats` – Garmin and Servers side by side; subnotes add `&part=garmin`, `servers` |
 
 ## Files
 

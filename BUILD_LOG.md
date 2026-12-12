@@ -1683,3 +1683,194 @@ npx playwright test e2e/shell.spec.js --trace off
 **Result:** Settings → About shows "Version 4.1.0". Live after the release steps above.
 **Issues & fixes:** None.
 **Commit:** `chore: version 4.1.0`
+
+### Step 58 – v4.1 released: database changes on both projects, release merged
+**Date:** 2026-12-12 10:30
+**Request:** Owner: "Can you apply the database changes to habit-test and Prod and once done merge the PR?"; later: "the edge functions are deleted".
+**Why:** The release steps of Step 57. The cloud container can't log in with the Supabase CLI, so Claude used the Supabase connector instead – it runs each migration file's SQL and records it under the same version number, exactly as `npx supabase db push` would, so a later push doesn't run them again.
+
+**Commands run:**
+```bash
+# Supabase connector, habits-test first, then production – for each of the two migration files:
+#   begin; <the migration file's SQL>;
+#   insert into supabase_migrations.schema_migrations (version, name, statements) values (…); commit;
+# check on each project: the 2 new columns and the gate function are there; the old sync's
+# functions, tables, triggers and cron job are gone; both versions are recorded
+gh api -X PUT repos/mkalmutzke/habits/pulls/39/merge -f merge_method=merge
+# owner, on their computer: npx supabase functions delete trilium-sync (both projects)
+# Supabase connector: list the Edge Functions of both projects – trilium-sync is gone
+```
+
+**Files changed:**
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** v4.1.0 is live on habits.mkalmutzke.com with both database changes on habits-test and production. The owner imported the widget package into Trilium; To-Do and Shopping work there.
+**Issues & fixes:** None. Still open for the owner: `git tag v4.1.0 && git push origin v4.1.0`.
+**Commit:** `docs: build log Step 58 (v4.1 released)`
+
+### Step 59 – v4.2 part 1: a picture per habit
+**Date:** 2026-12-12 10:45
+**Request:** Owner: "yes, please build v4.2" – Habits (with a habit picture), Briefs and Stats in Trilium, as designed in Step 51.
+**Why:** The habit picture comes first: the Trilium Habits page (next step) shows and changes it, and the app's habit window gets it too. How it works:
+- **Where pictures live:** a private storage bucket `habit-pictures` in Supabase. Each user has a folder named after their user id; database rules let only that user read, add, replace or delete the files in it. The bucket takes only WebP files up to 1 MB. The habit remembers its picture in a new column `habits.picture_path`, and a check makes sure it always points into the owner's own folder.
+- **Shrinking:** before the upload the browser draws the picture onto a canvas at most 1600 px wide or high and saves it as WebP, lowering the quality until it is under 1 MB. Only the pixels are kept, so the photo's location data never leaves the device.
+- **Order of saving:** the new file is uploaded first, then the habit points at it, then the old file is deleted – a failed step never leaves a habit pointing at a missing file. Deleting a habit deletes its picture too.
+- **Showing:** through short-lived signed links (valid for an hour, not kept in the device copy). The security rule for pictures (`img-src` in `vercel.json`) now also allows the Supabase address.
+- **App:** at the top of the "Edit habit" window: the picture (tap = full screen), **Take photo** (opens the camera on the phone), **Choose…** / **Change picture…** and **Remove**. Trilium will also take a dropped or pasted picture.
+- **Local test database:** `npm run db:start` now also starts the storage service (it was left out before because nothing used it).
+
+**Commands run:**
+```bash
+git checkout -B claude/practical-cray-h1nnmc origin/main   # restart the working branch after the v4.1 release
+git push origin origin/main:refs/heads/release/v4.2         # the integration branch for v4.2
+dockerd &                                                    # Docker wasn't running in the container
+npm run db:start                                             # after removing storage-api from its -x list
+psql … < supabase/tests/database/25_habit_pictures.test.sql  # inside the database container, 14/14
+npx vitest run
+npm run lint
+npm run build && npm run check:separation
+npm run dev:push-keys
+npx playwright test --trace off
+```
+
+**Files changed:**
+- `supabase/migrations/20261213100000_v4_2_habit_pictures.sql` – created: `habits.picture_path`, its folder check, the bucket and its four owner-only rules.
+- `supabase/tests/database/25_habit_pictures.test.sql` – created: 14 checks (column, private bucket, WebP only, 1 MB, own folder only for the habit and for the files, delete, anon).
+- `src/features/habits/picture.js` (+ `picture.test.js`) – created: size, file name, paste/drop helpers and the shrinking.
+- `src/features/habits/useHabitPicture.js` – created: the signed link, change and remove.
+- `src/features/habits/HabitPicture.jsx` (+ `HabitPicture.test.jsx`) – created: the picture block with its buttons and the full-screen view.
+- `src/features/habits/HabitModal.jsx`, `HabitSection.jsx`, `useHabits.js`, `habitData.js`, `habits.css` – modified: the picture in the habit window; the habit knows its picture; deleting a habit deletes its picture.
+- `vercel.json`, `src/vercelHeaders.test.js` – modified: pictures may come from Supabase; a test pins it.
+- `e2e/habits.spec.js` – modified: a picture is chosen, saved as WebP in the user's folder, shown through a signed link, replaced (the old file is deleted) and removed.
+- `package.json` – modified: `db:start` also starts the storage service.
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** In the app, open a habit (tap its name) – the window starts with the picture area. Live after the v4.2 release (the database change needs the owner's OK first).
+**Issues & fixes:**
+- Supabase blocks deleting storage files with plain SQL ("use the Storage API"); the database test sets the same flag the Storage API sets.
+- The database test first counted every habit in the local database (left over from the browser tests); it now looks only at its own habit.
+- The habit-reminder database test failed once at exactly 10:00 UTC – midnight in Kiritimati, the time zone it uses – and passed when run again; nothing to do with this step.
+**Commit:** `feat: a picture per habit (v4.2)`
+
+### Step 60 – v4.2 part 2: the Habits page in Trilium
+**Date:** 2026-12-12 11:20
+**Request:** Owner: "yes, please build v4.2" – the habits section in Trilium, with the habit picture in the details (design Step 51).
+**Why:** A third Web View note, "Habits", showing `embed.html?page=habits`. It uses the app's own habit card, so ticking, breaks, streaks, groups, Habit months and New habit work exactly as on the phone, live in both directions. What is new for Trilium:
+- **Two columns:** the habit card on the left (always open), the selected habit's details on the right – one under the other on a narrow note. A habit's name selects it (its button says "… – details" instead of "… – edit"); the first habit is selected to start with.
+- **Details:** the picture with Take photo / Change picture… / Remove, plus **drop a picture onto it** or **paste one anywhere on the page** (not while typing in a field); then "In a row", "This month" (done days and breaks), the reminder and the group; **Edit habit…** opens the app's own habit window (without the picture – it is already next to it).
+- **Shared parts:** the "Edit habit" window became its own component (`HabitEditModal`), used by the app and by Trilium, and the reminder defaults moved to `reminderDefaults.js`.
+
+**Commands run:**
+```bash
+npx vitest run
+npm run lint
+npm run build && npm run check:separation
+npx playwright test e2e/embed.spec.js -g "Habits page" --trace off
+```
+
+**Files changed:**
+- `src/embed/habits/HabitsPage.jsx`, `HabitDetails.jsx`, `habitFacts.js` (+ `habitFacts.test.js`), `habitsPage.css` – created: the page, the details panel and its lines.
+- `src/features/habits/HabitEditModal.jsx`, `reminderDefaults.js` – created: the shared "Edit habit" window and reminder defaults.
+- `src/features/habits/HabitSection.jsx`, `HabitWeekGrid.jsx`, `HabitGroups.jsx` – modified: `onSelect` / `alwaysOpen` for Trilium, the button label ("edit" or "details"), the shared edit window.
+- `src/embed/pages.js`, `registry.js`, `pages.test.js` – modified: the page `habits`.
+- `trilium-widget/widgets.json`, `package.test.js`, `README.md` – modified: the note "Habits" in the package.
+- `e2e/embed.spec.js` – modified: the Habits page – details, ticking, a dropped and a pasted picture, another habit's details, the edit window, accessibility.
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** After the v4.2 release: download the package again in Settings → Trilium widgets and import it – the folder gets a third note, "Habits".
+**Issues & fixes:** None.
+**Commit:** `feat: Habits page in Trilium (v4.2)`
+
+### Step 61 – v4.2 part 3: the Briefs page in Trilium, with a subnote per brief
+**Date:** 2026-12-12 11:40
+**Request:** Owner: "yes, please build v4.2" – a "Briefs" note with a subnote per brief, the same content and links as in the app (design Step 51).
+**Why:**
+- **Briefs note:** `embed.html?page=briefs` shows the briefs that are on as tabs (World news, the job brief, the morning brief – with the names set in the app), each with an amber dot while it is new. **Subnotes** World news, Canada jobs and IBKR morning show one brief full width: `&part=world`, `jobs`, `ibkr`.
+- **Same content:** the inside of the app's brief window became its own component (`BriefBody`), used by the window and by this page – headings, link cards, the numbered world list, the footer.
+- **Seen:** showing a brief marks it as seen, so the amber dot also goes away on the phone. A brief switched off in Settings → Daily briefs loses its tab, and its subnote says "… – switched off in the app".
+- **Subnotes in the package:** a widget in `widgets.json` can now have `children`; each becomes a Web View subnote with the same page and its own `part`. The note ids of the v4.1 notes stay the same. Checked by importing the package into a real Trilium in Docker.
+
+**Commands run:**
+```bash
+docker start trilium-test || docker run -d --name trilium-test -p 8080:8080 triliumnext/trilium:v0.108.0
+node scripts/trilium-local.mjs && npm run test:trilium
+npx vitest run
+npm run lint
+npm run build && npm run check:separation
+npx playwright test e2e/embed.spec.js -g "Briefs page" --trace off
+npx playwright test e2e/briefs.spec.js --trace off
+```
+
+**Files changed:**
+- `src/embed/briefs/BriefsPage.jsx`, `briefsPage.css` – created: the page, its tabs and one brief.
+- `src/embed/SwitchedOff.jsx` – created: "… – switched off in the app" (also for Stats).
+- `src/features/briefs/BriefWindow.jsx` – modified: `BriefBody` on its own.
+- `src/embed/pages.js` (+ `pages.test.js`), `main.jsx`, `EmbedApp.jsx`, `registry.js` – modified: the page `briefs` and parts (`?part=`).
+- `trilium-widget/package.js`, `package.test.js`, `package.real.js`, `widgets.json`, `README.md` – modified: subnotes.
+- `e2e/embed.spec.js` – modified: tabs, seen, a subnote, a brief switched off, accessibility.
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** After the release and a new import: "Briefs" in the Trilium folder, with three subnotes.
+**Issues & fixes:**
+- The page froze at first (React: "maximum update depth exceeded"). Marking a brief as seen changes the save hook's state, which gives the page a new "seen" function; the effect watching that function fired again before the first save had arrived, and so on. It now asks once per brief and day.
+- The app's tabs are 84 px wide (for "Today", "Week"); brief names didn't fit and the highlight slid to the wrong place. On this page the tabs share the full width.
+- Briefs are written only by the server for the owner account, so the browser test writes its briefs straight into the local test database.
+**Commit:** `feat: Briefs page in Trilium (v4.2)`
+
+### Step 62 – v4.2 part 4: the Stats page in Trilium (Garmin and Servers)
+**Date:** 2026-12-12 12:00
+**Request:** Owner: "yes, please build v4.2" – stats with the Garmin and server parts, interacting as in the app (design Step 51).
+**Why:**
+- **Stats note:** `embed.html?page=stats` shows Garmin and Servers side by side (one under the other on a narrow note). **Subnotes** Garmin and Servers show one of them full width (`&part=garmin`, `servers`).
+- **As in the app:** Garmin with its 7-day summary, **7 days / Month** and **Refresh** (the same fetch as the app's Refresh); Servers with every server's status, CPU line, load, memory, disk, uptime and services. The inside of the app's Servers window became its own component (`ServerList`); Garmin's was already (`GarminBody`).
+- **Switched off:** a part switched off in Settings → Modules (Garmin "Off", Server health off – its starting value) disappears from the Stats note, and its subnote says "… – switched off in the app".
+
+**Commands run:**
+```bash
+npm run test:trilium
+npx vitest run
+npm run lint
+npm run build && npm run check:separation
+npx playwright test e2e/embed.spec.js -g "Stats page" --trace off
+npx playwright test e2e/servers.spec.js e2e/modules.spec.js --trace off
+gh api -X PUT repos/mkalmutzke/habits/pulls/40/merge -f merge_method=merge   # part 1, all checks green
+```
+
+**Files changed:**
+- `src/embed/stats/StatsPage.jsx`, `statsPage.css` – created: the page with its Garmin and Servers panels.
+- `src/features/servers/ServerWindow.jsx` – modified: `ServerList` on its own.
+- `src/embed/pages.js` (+ `pages.test.js`), `registry.js` – modified: the page `stats` with its parts.
+- `trilium-widget/widgets.json`, `package.test.js`, `README.md` – modified: the note "Stats" with two subnotes.
+- `e2e/embed.spec.js` – modified: both panels with real data, a subnote, Garmin switched off, accessibility.
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** After the release and a new import: "Stats" in the Trilium folder, with subnotes Garmin and Servers.
+**Issues & fixes:** None. PR #40 (part 1) merged into `release/v4.2` with all checks green.
+**Commit:** `feat: Stats page in Trilium (v4.2)`
+
+### Step 63 – Version 4.2.0 and the release steps
+**Date:** 2026-12-12 12:15
+**Request:** Owner: "yes, please build v4.2" – finish the version.
+**Why:** v4.2 is complete: habit pictures (Step 59) and the Trilium pages Habits, Briefs and Stats (Steps 60–62). The version shows in Settings → About and is written into the widget package.
+
+**Release steps:**
+1. **Database (needs the owner's OK):** one migration, `20261213100000_v4_2_habit_pictures.sql` (the picture column and the private bucket) – on habits-test first, then production. Nothing to delete this time.
+2. **Merge** the release PR `release/v4.2` → `main` (Vercel publishes it).
+3. **Try it:** in the app, open a habit and add a picture. Then Settings → Trilium widgets → download the package again → in Trilium, import it into the same place. Trilium adds a second "Habits app" folder next to the old one: keep the new one (it has Habits, Briefs and Stats) and delete the old one.
+4. **Tag:** `git tag v4.2.0 && git push origin v4.2.0` (and `v4.1.0` if not pushed yet).
+
+**Commands run:**
+```bash
+npm version 4.2.0 --no-git-tag-version
+npx vitest run src/features/about
+npx playwright test --trace off   # the whole suite, all four parts
+```
+
+**Files changed:**
+- `package.json`, `package-lock.json` – modified: version 4.2.0.
+- `src/features/about/AboutPage.test.jsx`, `e2e/shell.spec.js` – modified: expect 4.2.0.
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** Settings → About shows "Version 4.2.0". Live after the release steps above.
+**Issues & fixes:** None.
+**Commit:** `chore: version 4.2.0`

@@ -1,0 +1,78 @@
+/* v4.2: the Habits page in Trilium – the habit card on the left, the
+   selected habit's details on the right; one under the other on a narrow note. */
+.habits-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 400px);
+  gap: 20px;
+  align-items: start;
+}
+
+.habits-col {
+  min-width: 0;
+}
+
+.habits-detail {
+  position: sticky;
+  top: 14px;
+  max-height: calc(100vh - 28px);
+  overflow-y: auto;
+  padding-left: 20px;
+  border-left: 1px solid var(--line-soft);
+}
+
+.habit-details {
+  display: grid;
+  gap: 12px;
+}
+
+.habit-details-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.habit-details-subtitle {
+  margin: 2px 0 0;
+  color: var(--ink-soft);
+}
+
+.habit-details .habit-picture-show img {
+  max-height: 320px;
+}
+
+.habit-facts {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.habit-facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.habit-facts dt {
+  color: var(--ink-soft);
+}
+
+.habit-facts dd {
+  margin: 0;
+  text-align: right;
+}
+
+@media (max-width: 760px) {
+  .habits-desk {
+    grid-template-columns: 1fr;
+  }
+
+  .habits-detail {
+    position: static;
+    max-height: none;
+    padding-left: 0;
+    border-left: none;
+  }
+}

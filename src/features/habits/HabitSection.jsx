@@ -8,11 +8,12 @@ import { hapticCelebrate, hapticLight, hapticSuccess } from '../../shared/utils/
 import EmptyState from './EmptyState.jsx'
 import { groupHabits, isMarked, nextStatus } from './habitData.js'
 import HabitGroups from './HabitGroups.jsx'
+import HabitEditModal from './HabitEditModal.jsx'
 import HabitModal from './HabitModal.jsx'
+import { reminderDefaults as defaultsFor } from './reminderDefaults.js'
 import HabitMonthWindow from './HabitMonthWindow.jsx'
 import HabitWeekGrid from './HabitWeekGrid.jsx'
 import { MILESTONES, getStreak } from './streak.js'
-import { defaultChannels } from '../notifications/reminderTime.js'
 
 const CONFETTI_MS = 1600
 
@@ -24,17 +25,15 @@ const CONFETTI_MS = 1600
 // v3.6 (owner): with habit groups, the habits are shown in groups; an icon
 // next to ＋ (only while the card is open) switches to one list of all
 // habits. Every app start begins with the groups, like the IBKR eye.
-function HabitSection({ page, habits: model, today, settings, pushOnThisDevice }) {
+// v4.2 (Trilium): with `onSelect` a habit's name selects it instead of
+// opening its window; `alwaysOpen` keeps the card open.
+function HabitSection({ page, habits: model, today, settings, pushOnThisDevice, onSelect, alwaysOpen = false }) {
   const online = useOnline()
-  const { habits, groups = [], remindersByHabit, addHabit, editHabit, deleteHabit, moveHabit, cycleDay, loading } = model
+  const { habits, groups = [], addHabit, moveHabit, cycleDay, loading } = model
   // v3.8: breaks per habit and month (Settings; empty = no limit)
   const breakLimit = settings?.habit_break_limit ?? null
   // a new reminder starts at the default time with the channels that are on
-  const reminderDefaults = {
-    defaultTime: settings?.default_remind_time ?? '09:00',
-    defaultChannels: defaultChannels(settings ?? { inapp_on: true }, pushOnThisDevice),
-    pushOnThisDevice,
-  }
+  const reminderDefaults = defaultsFor(settings, pushOnThisDevice)
   const section = useSectionOpen(`habits-${page}`)
   const [open, setOpen] = section
   const [showGroups, setShowGroups] = useSectionOpen('habits-in-groups', true)
@@ -93,7 +92,7 @@ function HabitSection({ page, habits: model, today, settings, pushOnThisDevice }
         className="habit-section"
         title="Habits"
         summary={habits.length === 0 ? 'none yet' : `${markedToday} of ${habits.length} today${breaksToday > 0 ? ` · ${breaksToday} on a break` : ''}`}
-        alwaysOpen={habits.length === 0}
+        alwaysOpen={alwaysOpen || habits.length === 0}
         actions={
           <>
             {/* v3.8 (owner): this month and last month, from the calendar icon */}
@@ -102,7 +101,7 @@ function HabitSection({ page, habits: model, today, settings, pushOnThisDevice }
                 <Icon name="calendar" />
               </button>
             )}
-            {open && hasGroups && habits.length > 0 && (
+            {(open || alwaysOpen) && hasGroups && habits.length > 0 && (
               <button
                 type="button"
                 className="section-icon-button"
@@ -130,13 +129,14 @@ function HabitSection({ page, habits: model, today, settings, pushOnThisDevice }
             groups={groupHabits(habits, groups, defaultGroupName, today)}
             today={today}
             onToggle={handleToggle}
-            onEdit={setEditing}
+            onEdit={onSelect ?? setEditing}
+            editLabel={onSelect ? 'details' : 'edit'}
             onMove={moveHabit}
             breakLimit={breakLimit}
             disabled={!online}
           />
         ) : (
-          <HabitWeekGrid habits={habits} today={today} onToggle={handleToggle} onEdit={setEditing} onMove={moveHabit} breakLimit={breakLimit} disabled={!online} />
+          <HabitWeekGrid habits={habits} today={today} onToggle={handleToggle} onEdit={onSelect ?? setEditing} editLabel={onSelect ? 'details' : 'edit'} onMove={moveHabit} breakLimit={breakLimit} disabled={!online} />
         )}
       </CollapsibleSection>
 
@@ -165,20 +165,14 @@ function HabitSection({ page, habits: model, today, settings, pushOnThisDevice }
       )}
 
       {editing && (
-        <HabitModal
+        <HabitEditModal
           key={`edit-${editing.id}`}
-          open
-          title="Edit habit"
-          initialName={editing.name}
-          initialEmoji={editing.emoji}
-          initialSubtitle={editing.subtitle}
-          initialReminder={remindersByHabit.get(editing.id) ?? null}
-          initialGroupId={editing.groupId}
-          {...groupProps}
-          {...reminderDefaults}
+          habit={editing}
+          model={model}
+          settings={settings}
+          pushOnThisDevice={pushOnThisDevice}
+          online={online}
           onClose={() => setEditing(null)}
-          onAdd={(values, reminder) => editHabit(editing.id, values, reminder)}
-          onDelete={() => deleteHabit(editing.id)}
         />
       )}
     </>

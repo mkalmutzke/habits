@@ -14,7 +14,7 @@ describe('buildPackage', () => {
     const [folder] = real
     expect(folder.title).toBe('Habits app')
     expect(folder.type).toBe('text')
-    expect(folder.children.map((note) => note.title)).toEqual(['To-Do', 'Shopping'])
+    expect(folder.children.map((note) => note.title)).toEqual(['To-Do', 'Shopping', 'Habits', 'Briefs', 'Stats'])
     for (const note of folder.children) {
       expect(note.type).toBe('webView')
       expect(note.notePath).toEqual([folder.noteId, note.noteId])
@@ -30,9 +30,31 @@ describe('buildPackage', () => {
     expect(embedUrl('https://habits.mkalmutzke.com', 'todos')).toBe('https://habits.mkalmutzke.com/embed.html?page=todos')
   })
 
+  it('v4.2: a note with subnotes – each subnote shows one part of the page', () => {
+    const { meta, files } = buildPackage(options)
+    const briefs = meta.files[0].children.find((note) => note.title === 'Briefs')
+    expect(briefs.type).toBe('webView')
+    expect(briefs.dirFileName).toBe('Briefs')
+    expect(briefs.children.map((note) => note.title)).toEqual(['World news', 'Canada jobs', 'IBKR morning'])
+    const [world] = briefs.children
+    expect(world.notePath).toEqual([meta.files[0].noteId, briefs.noteId, world.noteId])
+    expect(world.attributes.find((attribute) => attribute.name === 'webViewSrc').value).toBe('https://habits.mkalmutzke.com/embed.html?page=briefs&part=world')
+    // the parent's own file, then its directory, then the subnotes' files
+    const names = [...files.keys()]
+    expect(names.indexOf('Habits app/Briefs.dat')).toBeLessThan(names.indexOf('Habits app/Briefs/'))
+    expect(names.indexOf('Habits app/Briefs/')).toBeLessThan(names.indexOf('Habits app/Briefs/World news.dat'))
+  })
+
+  it('keeps the ids of the v4.1 notes (a new import replaces nothing by surprise)', () => {
+    const { meta } = buildPackage(options)
+    const todos = meta.files[0].children.find((note) => note.title === 'To-Do')
+    expect(todos.noteId).toBe(buildPackage({ ...options, notes: [options.notes[0]] }).meta.files[0].children[0].noteId)
+  })
+
   it('gives every note a unique 12-character id', () => {
     const { meta } = buildPackage(options)
-    const ids = [meta.files[0].noteId, ...meta.files[0].children.map((note) => note.noteId)]
+    const all = (notes) => notes.flatMap((note) => [note, ...all(note.children ?? [])])
+    const ids = [meta.files[0].noteId, ...all(meta.files[0].children).map((note) => note.noteId)]
     expect(new Set(ids).size).toBe(ids.length)
     for (const id of ids) expect(id).toMatch(/^[A-Za-z0-9]{12}$/)
   })

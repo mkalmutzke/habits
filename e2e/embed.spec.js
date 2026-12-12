@@ -1,6 +1,8 @@
+import { execFileSync } from 'node:child_process'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { createUser, openSettingsSection, openSignedIn, restAs } from './helpers.js'
+import { localStack } from './local-stack.js'
 
 const shot = (page, name) =>
   page.screenshot({ path: `test-results/screens/${test.info().project.name}-${name}.png`, fullPage: true })
@@ -174,4 +176,170 @@ test('Shopping page: Enter adds and keeps the field, a pasted list, tick, clear 
   await page.getByLabel('Rename Bread').fill('Rye bread')
   await page.getByLabel('Rename Bread').press('Enter')
   await expect(page.getByRole('button', { name: 'Rye bread' })).toBeVisible()
+})
+
+// v4.2: a 1×1 PNG for the picture tests
+const PNG_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+
+// drops (or pastes) a picture the way Trilium's frame gets it from the desktop
+function sendPicture(page, how, selector) {
+  return page.evaluate(
+    ([base64, kind, target]) => {
+      const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))
+      const transfer = new DataTransfer()
+      transfer.items.add(new File([bytes], 'dog.png', { type: 'image/png' }))
+      const element = target ? document.querySelector(target) : document.body
+      const event =
+        kind === 'drop'
+          ? new DragEvent('drop', { dataTransfer: transfer, bubbles: true, cancelable: true })
+          : new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true })
+      element.dispatchEvent(event)
+    },
+    [PNG_BASE64, how, selector],
+  )
+}
+
+test('v4.2 Habits page: the grid, a habit’s details, a picture dropped and pasted, the edit window', async ({ page }) => {
+  const user = await createUser('embed-habits')
+  await setSwitch(user, true)
+  await restAs(user, 'habits', {
+    method: 'POST',
+    body: JSON.stringify([
+      { user_id: user.id, name: 'Walk', emoji: '🐕', position: 1 },
+      { user_id: user.id, name: 'Read', emoji: '✨', position: 2 },
+    ]),
+  })
+  await openSignedIn(page, user, '/embed.html?page=habits')
+
+  // the first habit is selected; its details sit next to the grid
+  const details = page.getByRole('article', { name: 'Walk – details' })
+  await expect(details).toBeVisible()
+  await expect(details.getByText('No picture yet – choose one, or drop or paste it here.')).toBeVisible()
+  await expect(details.getByText('None', { exact: true })).toBeVisible()
+
+  // ticking works as in the app
+  await page.getByRole('button', { name: /^Walk, \w+ \d+ \w+: not done/ }).last().click()
+  await expect.poll(async () => (await restAs(user, 'habit_completions?select=day')).body.length).toBe(1)
+  await expect(details.getByText('1 day done')).toBeVisible()
+
+  // a dropped picture is saved for the selected habit
+  await sendPicture(page, 'drop', '.habit-details .habit-picture')
+  await expect(details.getByRole('img', { name: 'Picture of Walk' })).toBeVisible()
+  const first = (await restAs(user, 'habits?select=picture_path&name=eq.Walk')).body[0].picture_path
+  expect(first).toMatch(new RegExp(`^${user.id}/.+\\.webp$`))
+
+  // pasted anywhere on the page: replaces it
+  await sendPicture(page, 'paste')
+  await expect.poll(async () => (await restAs(user, 'habits?select=picture_path&name=eq.Walk')).body[0].picture_path).not.toBe(first)
+  await shot(page, 'embed-habits')
+  const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  expect(axe.violations.map((violation) => `${violation.id}: ${violation.nodes.length}`)).toEqual([])
+
+  // another habit's name shows its details
+  await page.getByRole('button', { name: 'Read – details' }).click()
+  await expect(page.getByRole('article', { name: 'Read – details' })).toBeVisible()
+
+  // "Edit habit…" opens the app's window (the picture stays in the panel)
+  await page.getByRole('button', { name: 'Edit habit…' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Edit habit' })
+  await dialog.getByLabel('Habit name').fill('Read 10 pages')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('article', { name: 'Read 10 pages – details' })).toBeVisible()
+  expect((await restAs(user, 'habits?select=name&order=position')).body).toEqual([{ name: 'Walk' }, { name: 'Read 10 pages' }])
+})
+
+// v4.2: a brief as brief-ingest stores it. Only the server writes briefs, and
+// only for the owner account – so the test writes it straight into the local
+// test database (its Docker container).
+function storeBrief(user, kind, headline) {
+  const content = JSON.stringify({ sections: [{ heading: 'Top', items: [{ headline, url: 'https://example.com/a', source: 'Example' }] }] })
+  const sql = `insert into public.briefs (user_id, kind, for_day, content) values ('${user.id}', '${kind}', current_date, $json$${content}$json$::jsonb)`
+  execFileSync('docker', ['exec', 'supabase_db_habit-tracker', 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-c', sql])
+}
+
+test('v4.2 Briefs page: tabs, opening marks a brief as seen, a subnote shows one brief, a brief switched off says so', async ({ page }) => {
+  const user = await createUser('embed-briefs')
+  await setSwitch(user, true)
+  storeBrief(user, 'world', 'Something happened in the world')
+  storeBrief(user, 'jobs', 'A new job programme')
+  await openSignedIn(page, user, '/embed.html?page=briefs')
+
+  // the tabs in the order of the subnotes; the first one is open – and seen
+  const tabs = page.getByRole('tablist', { name: 'Briefs' }).getByRole('tab')
+  await expect(tabs).toHaveText(['World news', /^Canada jobs brief/, 'Morning brief'])
+  await expect(page.getByRole('heading', { name: 'World news', level: 1 })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Something happened in the world/ })).toHaveAttribute('href', 'https://example.com/a')
+  await expect.poll(async () => (await restAs(user, 'briefs?select=seen_on&kind=eq.world')).body[0].seen_on).not.toBeNull()
+  // the jobs brief is still new (amber dot) until its tab is opened
+  expect((await restAs(user, 'briefs?select=seen_on&kind=eq.jobs')).body[0].seen_on).toBeNull()
+  await expect(tabs.nth(1)).toContainText('(new)')
+  await tabs.nth(1).click()
+  await expect(page.getByRole('link', { name: /A new job programme/ })).toBeVisible()
+  await expect.poll(async () => (await restAs(user, 'briefs?select=seen_on&kind=eq.jobs')).body[0].seen_on).not.toBeNull()
+  await shot(page, 'embed-briefs')
+  const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  expect(axe.violations.map((violation) => `${violation.id}: ${violation.nodes.length}`)).toEqual([])
+
+  // a subnote: one brief, no tabs
+  await page.goto('/embed.html?page=briefs&part=ibkr')
+  await expect(page.getByRole('heading', { name: 'Morning brief', level: 1 })).toBeVisible()
+  await expect(page.getByText(/No brief yet/)).toBeVisible()
+  await expect(page.getByRole('tablist')).toHaveCount(0)
+
+  // switched off in the app's Settings → the subnote says so; the tab goes
+  await restAs(user, 'user_settings?on_conflict=user_id', {
+    method: 'POST',
+    headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+    body: JSON.stringify({ user_id: user.id, brief_ibkr_on: false }),
+  })
+  await expect(page.getByRole('heading', { name: 'Morning brief – switched off in the app' })).toBeVisible({ timeout: 15_000 })
+  await page.goto('/embed.html?page=briefs')
+  await expect(page.getByRole('tablist', { name: 'Briefs' }).getByRole('tab')).toHaveCount(2)
+})
+
+test('v4.2 Stats page: Garmin and Servers side by side, a subnote shows one, a part switched off says so', async ({ page }) => {
+  const user = await createUser('embed-stats')
+  await setSwitch(user, true)
+  // server health on (it starts off in the app), one server that reported
+  await restAs(user, 'user_settings?on_conflict=user_id', {
+    method: 'POST',
+    headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+    body: JSON.stringify({ user_id: user.id, server_display: 'icon' }),
+  })
+  const added = await restAs(user, 'rpc/add_server', { method: 'POST', body: JSON.stringify({ server_name: 'web-1', server_provider: 'netcup' }) })
+  const report = await fetch(`${localStack().url}/functions/v1/server-ingest`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${added.body.token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ cpu: 12, load1: 0.3, load5: 0.2, load15: 0.1, memory_used_mb: 2048, memory_total_mb: 8192, disk_used_gb: 40, disk_total_gb: 160, uptime_s: 90_000 }),
+  })
+  expect(report.ok).toBe(true)
+  // a Garmin day as garmin-sync stores it (the server writes these – straight into the local test database)
+  execFileSync('docker', ['exec', 'supabase_db_habit-tracker', 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-c',
+    `insert into public.garmin_days (user_id, day, steps, resting_hr) values ('${user.id}', current_date, 8421, 52)`])
+
+  await openSignedIn(page, user, '/embed.html?page=stats')
+  await expect(page.getByRole('heading', { name: 'Garmin', level: 2 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Servers', level: 2 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'web-1' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Refresh' })).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Period' })).toBeVisible()
+  await shot(page, 'embed-stats')
+  const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  expect(axe.violations.map((violation) => `${violation.id}: ${violation.nodes.length}`)).toEqual([])
+
+  // a subnote: only Garmin
+  await page.goto('/embed.html?page=stats&part=garmin')
+  await expect(page.getByRole('heading', { name: 'Garmin', level: 2 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Servers', level: 2 })).toHaveCount(0)
+
+  // Garmin switched off in Settings → Modules: the subnote says so, the page keeps the servers
+  await restAs(user, 'user_settings?on_conflict=user_id', {
+    method: 'POST',
+    headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+    body: JSON.stringify({ user_id: user.id, garmin_display: 'off' }),
+  })
+  await expect(page.getByRole('heading', { name: 'Garmin – switched off in the app' })).toBeVisible({ timeout: 15_000 })
+  await page.goto('/embed.html?page=stats')
+  await expect(page.getByRole('heading', { name: 'Servers', level: 2 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Garmin', level: 2 })).toHaveCount(0)
 })

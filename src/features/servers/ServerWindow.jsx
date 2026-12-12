@@ -16,18 +16,24 @@ function ServerWindow({ servers: model, onClose }) {
   const now = useNow()
   return (
     <Modal open wide className="server-window" onClose={onClose} title="Servers" subtitle={servers.length ? `${servers.length} ${servers.length === 1 ? 'server' : 'servers'} · reports every 5 minutes` : null}>
-      {servers.length === 0 ? (
-        <p className="empty-note">
-          {loading ? 'Loading…' : 'No server yet. Add one in Settings → Servers – a small agent on the server then sends its health every 5 minutes.'}
-        </p>
-      ) : (
-        servers.map((server) => <ServerBlock key={server.id} server={server} report={latest.get(server.id)} line={cpuLine(reports, server.id, now)} now={now} />)
-      )}
+      <ServerList servers={servers} reports={reports} latest={latest} loading={loading} now={now} />
       <a className="server-manage" href="#/settings" onClick={onClose}>
         Manage servers in Settings
       </a>
     </Modal>
   )
+}
+
+// v4.2: the servers themselves – also the Stats page in Trilium.
+export function ServerList({ servers, reports, latest, loading, now }) {
+  if (servers.length === 0) {
+    return (
+      <p className="empty-note">
+        {loading ? 'Loading…' : 'No server yet. Add one in Settings → Servers – a small agent on the server then sends its health every 5 minutes.'}
+      </p>
+    )
+  }
+  return servers.map((server) => <ServerBlock key={server.id} server={server} report={latest.get(server.id)} line={cpuLine(reports, server.id, now)} now={now} />)
 }
 
 function ServerBlock({ server, report, line, now }) {

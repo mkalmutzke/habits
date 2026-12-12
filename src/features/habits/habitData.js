@@ -5,7 +5,7 @@ import { byPosition } from '../../shared/utils/position.js'
 // Pure helpers behind useHabits (no React), so they can be unit-tested.
 
 // Habit rows plus check-off rows → the shape the screens use:
-// { id, name, subtitle, emoji, position, createdAt, completions: ['YYYY-MM-DD', …],
+// { id, name, subtitle, emoji, position, createdAt, picturePath, completions: ['YYYY-MM-DD', …],
 //   breaks: ['YYYY-MM-DD', …] }
 // v3.8: a check-off row is a done day or – with status 'break' – a break day
 // (rows from before v3.8, or still being saved, have no status: done).
@@ -26,6 +26,8 @@ export function shapeHabits(habitRows, completionRows) {
     createdAt: row.created_at,
     // v3.6: empty = the default group
     groupId: row.group_id ?? null,
+    // v4.2: the habit's picture in storage, or null
+    picturePath: row.picture_path ?? null,
     completions: byHabit.get(row.id) ?? [],
     breaks: breaksByHabit.get(row.id) ?? [],
   }))

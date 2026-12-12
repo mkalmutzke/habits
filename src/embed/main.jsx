@@ -12,7 +12,7 @@ import '../shared/styles/buttons.css'
 import '../shared/styles/forms.css'
 import ToastProvider from '../shared/ui/ToastProvider.jsx'
 import EmbedApp from './EmbedApp.jsx'
-import { pageFromLocation } from './pages.js'
+import { pageFromLocation, partFromLocation } from './pages.js'
 import './embed.css'
 
 // Entry of embed.html – the pages Trilium shows (v4.1). The app (index.html)
@@ -21,10 +21,12 @@ import './embed.css'
 export const EMBED_ENTRY = 'habits-embed-entry-v4.1'
 document.documentElement.dataset.entry = EMBED_ENTRY
 
+const page = pageFromLocation(window.location.search)
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <ToastProvider>
-      <EmbedApp page={pageFromLocation(window.location.search)} />
+      <EmbedApp page={page} part={partFromLocation(window.location.search, page)} />
     </ToastProvider>
   </StrictMode>,
 )
