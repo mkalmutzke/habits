@@ -1403,3 +1403,147 @@ npm run lint && npm test -- --run     # 392 unit tests passed
 **Result:** The app is as in v4.0.0 again; Settings has no "Shopping list sync". The shopping list itself works as before.
 **Issues & fixes:** None.
 **Commit:** `revert: remove the shopping list sync (Steps 44–47)`
+
+### Step 49 – Concept: a To-Do widget inside Trilium (design and mockups)
+**Date:** 2026-12-11 21:55
+**Request:** Owner: design a widget for Trilium that works like a real to-do app (groups, lists, tasks, favourites, due dates, reminders, steps, history of done tasks), sits on the synced root note tree and stays fully in sync with the Habits app; propose app changes where needed.
+**Why:** Since v4.0 the to-dos are in Trilium as plain notes and labels – changing a due date means typing `#due=…`, changing a list means dragging a note. The owner uses Trilium on the desktop and Habits on the phone, finds the 5-minute sync fine, and wants list, group, due date and reminder to be **options of the task** (pickers), with the same look and feel as the Habits app. No code yet – this step only fixes the design. Decisions from the conversation:
+- **Approach A (owner's pick):** a Trilium "render note" (*To-Do*) shows the tree as a to-do app; the notes stay the storage, and the existing `trilium-sync` (conflict rules, safety brake) carries every change to the phone. **B** (the widget talks to the Habits server directly) was set aside for now – it would need a Habits login stored in Trilium – but the owner wants to keep it possible: the widget is built from the app's own to-do screens with a swappable data source ("store"), so B would later only change where data comes from. **C** (just a prettier tree) was dropped: dates and lists would still be edited by hand.
+- **Proposed app changes:** reminders sync as `#remind` / `#remindVia` labels; "keep done tasks in Trilium" becomes a setting (7 days / 90 days / 1 year / always, today fixed at 7) for the History view; the sync marks the root with `#habitsRoot`, `#habitsTreeVersion` and `#habitsLastSync`; the to-do screens get a store layer; each release ships an importable widget file.
+- **Calls made by Claude (open for the owner to change):** the widget doesn't make the next copy of a repeating task (the sync does, otherwise there would be two); it has no "Sync now" (it can't start the server sync without a login – it shows "Synced N min ago" instead); no reminder closer than 10 minutes from Trilium; 90 days suggested for the history.
+- Design and mockups (main screen, pickers, history, sync diagram, written design) are a private canvas on the owner's claude.ai account: "Trilium To-Do widget – design and mockups" – https://claude.ai/artifact/MsW5Xg5anQqgZySiBT19ph (kept outside the repository, as agreed: no design documents in the repo).
+
+**Commands run:**
+```bash
+git status --short   # clean before the step
+```
+
+**Files changed:**
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** A design to review – open the canvas link above. The first artboard is clickable (pick lists, tick off, star, open a task). Nothing in the app changes yet.
+**Issues & fixes:** None.
+**Commit:** `docs: Trilium To-Do widget concept (Step 49)`
+
+### Step 50 – Concept revised: Trilium widgets read and write the database directly (To-Do and Shopping)
+**Date:** 2026-12-11 22:10
+**Request:** Owner: change the design so the widget reads and writes the database directly – no sync function in the Habits app needed – and add the shopping list as a second widget, also directly on the database.
+**Why:** This replaces Step 49's approach A (a widget on top of the synced note tree). Decisions from the conversation:
+- **Approach 1 (owner's pick):** Trilium shows two pages of the Habits app itself through its built-in **Web View** note type (label `#webViewSrc`): "To-Do" → `habits.mkalmutzke.com/embed/todos`, "Shopping" → `…/embed/shopping`. They use the app's own code, look, owner-only rules and live updates, so a change on the phone shows in Trilium at once and the other way round. Every app release updates them. Sign-in uses the app's email code, once per Trilium; the session stays with the embedded page, never in a note. **Approach 2** (a code bundle inside Trilium that calls the database) was dropped: re-import on every update, a login any Trilium script could read, and the app's page addresses would clash with Trilium's.
+- **Owner accepted the trade-off:** to-dos are no longer Trilium notes (no Trilium search, links or offline copy).
+- **App changes proposed:** a second small entry page (`embed.html`, reached through `/embed/*`) with a three-column to-do layout (lists · tasks · details, pickers, History of the last 360 days) and the shopping list; only `/embed/*` may be framed, and only by `notes.mkalmutzke.com` – every other page keeps `frame-ancestors 'none'` / `DENY` (today all pages forbid framing, see `vercel.json`); the **v4.0 Trilium sync is retired** (switched off, then a new migration removes its timer, tables and functions; code, tests, CI job and Settings section go; `repeatRule.js` stays; the old notes stay in Trilium until the owner deletes them).
+- **Calls made by Claude (open for the owner to change):** on the desktop, Enter keeps the shopping field open for the next item (the app closes it after each item, owner's v3.1 choice) and pasting several lines adds one item per line; the sync code is removed, not just switched off.
+- Delivery planned in 5 PRs into `release/v4.1`. The canvas from Step 49 was updated (new Shopping artboard, sync diagram replaced, written design rewritten): https://claude.ai/artifact/MsW5Xg5anQqgZySiBT19ph
+
+**Commands run:**
+```bash
+git status --short   # clean before the step
+```
+
+**Files changed:**
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** A revised design to review on the canvas. The To-Do and Shopping artboards are clickable. Nothing in the app changes yet.
+**Issues & fixes:** Found while checking: the embed pages can keep the app's own `#/…` task addresses – inside a frame they don't touch Trilium's address, so no extra navigation work is needed.
+**Commit:** `docs: Trilium widgets read the database directly (Step 50)`
+
+### Step 51 – Concept extended: Habits (with a habit picture), Briefs and Stats in Trilium
+**Date:** 2026-12-11 22:20
+**Request:** Owner: the design looks good; add the habits section the same way, with a picture in the habit details (shown in Trilium and in the app's habit details); add the briefs (a "Briefs" note with a subnote per brief, same content and links); and a similar setup for stats with the Garmin and server parts, interacting as in the app.
+**Why:** The same approach as Step 50 – Trilium Web View notes showing pages of the app itself, reading and writing the database directly – now for more parts of the app. Decisions and proposals:
+- **Trilium setup:** a folder "Habits app" with Web Views To-Do, Shopping, Habits, Briefs (with World news, Canada jobs, IBKR morning) and Stats (with Garmin, Servers). A parent page shows all its parts (Briefs: tabs; Stats: side by side); a subnote shows one part full width (`/embed/briefs/world`, `/embed/stats/garmin`, …).
+- **Habits page:** the week grid as in the app (click: done → break → empty, streaks, groups, Habit months, New habit) plus a details panel for the selected habit.
+- **Habit picture (new in the app):** one per habit in a private Supabase Storage bucket `habit-pictures` (folder per user; only the owner may read, add or delete), remembered in a new `habits.picture_path`. The browser shrinks it before upload (1600 px, WebP, under ~1 MB), which also drops the photo's location data. App: at the top of the habit window with Take photo / Choose… / remove, tap for full screen. Trilium: Change picture…, drop or paste. Shown through short-lived signed links; the app's `img-src` rule must allow the storage address.
+- **Briefs:** the same content as the app's brief window; opening one marks it seen on the phone too; brief settings stay in the app. Found while checking: the `briefs` table keeps only the latest brief of each kind (unique per user and kind) – so, as in the app, there is no brief history.
+- **Stats:** Garmin with 7 days / Month and Refresh (the same fetch as the app); servers as in the app's Servers window. A part switched off in Settings → Modules shows "switched off in the app".
+- **Delivery proposal:** two releases – v4.1 (embed foundation, To-Do, Shopping, retire the sync) and v4.2 (Habits, habit pictures, Briefs, Stats).
+- Canvas updated (new artboards 7–10, diagram and written design): https://claude.ai/artifact/MsW5Xg5anQqgZySiBT19ph
+
+**Commands run:**
+```bash
+git status --short   # clean before the step
+```
+
+**Files changed:**
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** An extended design to review on the canvas; Habits, Briefs and Stats artboards are clickable. Nothing in the app changes yet.
+**Issues & fixes:** The owner had moved the "How it works" artboard on the canvas; the files were compared before publishing and that change was kept.
+**Commit:** `docs: Trilium widgets for habits, briefs and stats (Step 51)`
+
+### Step 52 – Concept: strict separation of app and Trilium widgets, switch and setup guide
+**Date:** 2026-12-11 22:30
+**Request:** Owner: add a strict separation between the Habits app and the Trilium widget; in the app's settings an option to turn the Trilium setup on or off; when on, a short guide on how to download the widget (habits repository or a new one – Claude's decision) and how to set up Trilium and connect it to the app.
+**Why:** The owner wants the widgets to be clearly optional and apart from the app. Decisions (Claude's calls, the owner left them open):
+- **Switch:** Settings → **Trilium widgets**, off by default, stored as `user_settings.trilium_widgets`; it replaces the old "Trilium sync" section. While off, every embed page shows only "Trilium widgets are switched off" and asks the database for nothing; switching off stops open widgets at once.
+- **Separate code:** embed pages in their own folder `src/embed/` with their own entry page `embed.html`; a lint rule forbids the app from importing from it; a CI check confirms the app's bundle holds no embed code.
+- **Package in the habits repository, not a new one:** the Trilium side is only data (Web View notes with labels, no code running in Trilium) and must always match the app's `/embed/` pages, so it lives in a folder `trilium-widget/` (notes list, build script, README). The build makes `habits-trilium-widgets.zip`, which Settings offers for download. A separate repository would have to be released in step with the app by hand.
+- **Guide when on:** 1 download the package, 2 import it in Trilium (Import into note), 3 open To-Do and sign in with the email code, 4 check "Connected · last used …" in Settings (each embed page reports its last use through a small database function that refuses while the switch is off).
+- **Honest limit (written into the design):** the switch is an on/off for the owner, not the security wall – that remains the sign-in with owner-only rules and the framing rule (only `notes.mkalmutzke.com`).
+- Canvas updated (artboards 11 "Settings → Trilium widgets" off / on with guide, 12 "switched off" in Trilium; written design): https://claude.ai/artifact/MsW5Xg5anQqgZySiBT19ph
+
+**Commands run:**
+```bash
+git status --short   # clean before the step
+```
+
+**Files changed:**
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** The design now includes the separation, the switch and the guide. Nothing in the app changes yet.
+**Issues & fixes:** The owner had resized and moved the Habits and Stats artboards on the canvas; those positions were kept.
+**Commit:** `docs: separate Trilium widgets with a switch and setup guide (Step 52)`
+
+### Step 53 – v4.1 part 1: widget package, switch, embed page, Settings → Trilium widgets
+**Date:** 2026-12-12 14:30
+**Request:** Owner: "yes I approve it, please build. v4.1" – the To-Do and Shopping widgets for Trilium as designed in Steps 50–52 (Habits, Briefs and Stats follow in v4.2).
+**Why:** The foundation the two widget pages stand on. Each part on its own:
+- **Widget package** (`trilium-widget/`): Trilium shows a web page inside a note ("Web View" note). The package is a zip in Trilium's own export format with a folder "Habits app" and one Web View note per page (To-Do, Shopping), each pointing at `https://habits.mkalmutzke.com/embed.html?page=…`. `npm run build` makes it fresh every time (`public/trilium/habits-trilium-widgets.zip`, not committed), so it always matches the app's version. A test imports it into a real Trilium in Docker and checks the notes.
+- **The switch in the database:** `user_settings.trilium_widgets` (off by default) and `trilium_last_seen_at`. The function `trilium_widgets_check()` is the first thing a Trilium page asks: "on?" – and only when on it notes "last used". It writes "last used" at most every 5 minutes – every write is a live update that makes open pages ask again, so writing each time would set itself off in a loop (found while building; a database test and a browser test pin it).
+- **Separate entry page** `embed.html` with its own code in `src/embed/`: no app header or tabs, the same sign-in (email code) inside the Trilium note, its own device copy. A gate shows the page only while the switch is on – checked on open, when the note comes back into view, every minute and on every settings change from another device; switched off, the page disappears and what it loaded is dropped. Missing or unknown `?page=` → "Unknown page".
+- **Strict separation:** a unit test fails if any app file imports from `src/embed/`; after the build, `npm run check:separation` (also in CI) follows every script the app can load and fails if it contains the embed page's marker.
+- **Framing rule:** only `/embed.html` may be shown in a frame, and only by `https://notes.mkalmutzke.com` (`frame-ancestors`); every other address still refuses all frames. The app's offline helper (service worker) never answers `/embed.html` with the app.
+- **Settings → Trilium widgets:** the switch; when on, the status line ("Not used from Trilium yet" / "Connected · last used from Trilium 3 min ago") and the 4-step guide: download the package, import it in Trilium, open To-Do and sign in with the code from the email, check the status line.
+- The old v4.0 "Trilium sync" section stays until it is retired later in v4.1.
+
+**Commands run:**
+```bash
+docker pull supabase/storage-api:v1.82.1   # the usual image host was blocked here; re-tagged under its expected name
+npm run db:start
+npx vitest run trilium-widget
+npx vitest run --config vitest.trilium.config.js trilium-widget   # real Trilium in Docker
+npm run db:reset
+npx supabase test db                 # 312 checks
+npx vitest run                       # 416 tests
+npm run lint
+npm run build && node scripts/check-separation.mjs
+npx playwright test --trace off      # whole suite, local stack
+npx supabase stop --no-backup && npm run db:start   # see Issues
+npx playwright test e2e/habit-reminders.spec.js e2e/reminders.spec.js --trace off
+```
+
+**Files changed:**
+- `trilium-widget/widgets.json`, `package.js`, `zip.js`, `build.mjs`, `package.test.js`, `package.real.js`, `README.md` – created: the widget package and its tests.
+- `package.json` – modified: the package is built before `dev` and `build`; new script `check:separation`.
+- `.gitignore` – modified: `public/trilium/` (built file).
+- `vite.config.js` – modified: second entry page `embed.html`; package tests included.
+- `vitest.trilium.config.js`, `playwright.config.js` – modified: package import test; the e2e build makes the package first.
+- `supabase/migrations/20261212100000_v4_1_trilium_widgets.sql` – created: switch, "last used", `trilium_widgets_check()`.
+- `supabase/tests/database/24_trilium_widgets.test.sql` – created: 12 checks (off by default, off/on, at most every 5 minutes, other users, not signed in).
+- `src/features/settings/useSettings.js`, `src/features/about/databaseTables.js` – modified: the new columns.
+- `embed.html`, `src/embed/` (`main.jsx`, `EmbedApp.jsx`, `EmbedGate.jsx`, `pages.js`, `registry.js`, `Placeholder.jsx`, `embed.css` and tests) – created: the Trilium pages' entry and gate.
+- `src/shared/data/DataProvider.jsx` – modified: own device-copy name for the embed page; the switch check is never saved on the device.
+- `vercel.json`, `src/vercelHeaders.test.js` – modified/created: framing rule.
+- `src/sw.js` – modified: `/embed.html` is not answered with the app.
+- `scripts/check-separation.mjs`, `.github/workflows/ci.yml` – created/modified: separation check after the build.
+- `src/features/triliumWidgets/` (`TriliumWidgetsSettings.jsx`, `triliumWidgets.js`, `triliumWidgets.css`, test) – created; `src/features/settings/SettingsView.jsx` – modified: the new Settings section after To-dos.
+- `e2e/embed.spec.js` – created: signed out, off/on/off live, unknown page, Settings guide and download, no check loop.
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** In the app: Settings → Trilium widgets with the switch and, when on, the guide and the download. `/embed.html?page=todos` shows the sign-in, then "switched off" or (switched on) a placeholder "To-Do – this page is on its way"; the real To-Do and Shopping pages come in the next steps. Nothing is live yet – the database change waits for the release.
+**Issues & fixes:**
+- Trilium refused the first zip ("Parent note … not found"): Trilium expects `!!!meta.json` first, then a folder entry – the same order as its own export. Fixed.
+- `supabase start` couldn't download one image from its usual host here; pulled from Docker Hub and renamed locally (container only, nothing in the repository).
+- Two reminder browser tests failed in the full run; after restarting the local stack they passed – a local Edge Functions hiccup, not this change.
+- The separation check first missed scripts referenced with backticks (how Vite writes lazy imports); fixed, and checked by planting the marker in an app script (the check then fails, as it should).
+**Commit:** `docs: build log Step 53 (v4.1 part 1)`

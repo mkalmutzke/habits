@@ -35,13 +35,19 @@ export default defineConfig({
       devOptions: { enabled: false },
     }),
   ],
+  // v4.1: two entry pages – the app, and the pages Trilium shows (src/embed).
+  // They share code the app already has, but the app never loads embed code
+  // (scripts/check-separation.mjs checks the build).
+  build: {
+    rollupOptions: { input: { main: 'index.html', embed: 'embed.html' } },
+  },
   test: {
     // The app uses the device's local time zone. Tests pin
     // one, so their results are the same on every computer.
     env: { TZ: 'Europe/Zurich' },
     // Unit and component tests. Component tests switch to a simulated browser
     // with a `// @vitest-environment jsdom` line at the top of the file.
-    include: ['src/**/*.test.{js,jsx}', 'supabase/functions/_shared/**/*.test.js'],
+    include: ['src/**/*.test.{js,jsx}', 'supabase/functions/_shared/**/*.test.js', 'trilium-widget/**/*.test.js'],
     setupFiles: ['./src/test/setup.js'],
   },
 })

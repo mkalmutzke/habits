@@ -7,8 +7,11 @@
     "node": "24.x"
   },
   "scripts": {
+    "predev": "node trilium-widget/build.mjs",
     "dev": "vite",
+    "prebuild": "node trilium-widget/build.mjs",
     "build": "vite build",
+    "check:separation": "node scripts/check-separation.mjs",
     "lint": "oxlint",
     "test": "vitest run",
     "preview": "vite preview",
