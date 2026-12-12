@@ -1547,3 +1547,36 @@ npx playwright test e2e/habit-reminders.spec.js e2e/reminders.spec.js --trace of
 - Two reminder browser tests failed in the full run; after restarting the local stack they passed – a local Edge Functions hiccup, not this change.
 - The separation check first missed scripts referenced with backticks (how Vite writes lazy imports); fixed, and checked by planting the marker in an app script (the check then fails, as it should).
 **Commit:** `docs: build log Step 53 (v4.1 part 1)`
+
+### Step 54 – v4.1 part 2: the To-Do page in Trilium
+**Date:** 2026-12-12 16:10
+**Request:** Owner: "please build. v4.1" – the To-Do widget (design board "To-Do desktop" and "History").
+**Why:** A Trilium note is wide, like a desktop screen. So the To-Do page shows the app's three to-do screens at once instead of one after the other:
+- **left:** the lists, as in the app (Important, Planned, groups, lists, search, New list / New group) and a **History** button
+- **middle:** the open list (All at the start) or History
+- **right:** the details of the clicked task (steps, reminder, due date, repeat, list, notes, delete)
+
+They are the app's own parts, reading and writing the same tables, so a change on the phone shows here within a moment and the other way round. Clicking a task keeps the list in the middle. "Back" links are hidden, since every column stays visible. On a narrow note (under 900 pixels) the columns stack.
+
+**History** is new: every ticked-off task grouped by the day it was done ("Today", "Yesterday", "Mon 7 Dec"), newest first. Ticking one again puts it back on its list. The day is taken in this computer's time zone, so a task ticked at 23:30 counts for that evening, not the next UTC day.
+
+Reminders can be set here as in the app; push on a device is still switched on in the app.
+
+**Commands run:**
+```bash
+npx vitest run src/embed
+npx playwright test e2e/embed.spec.js --project phone --trace off
+npm run lint && npx vitest run && npm run build && node scripts/check-separation.mjs
+```
+
+**Files changed:**
+- `src/embed/todos/TodosPage.jsx`, `todoColumns.js` (+ test) – created: the three columns and which address shows what (`#/list/<id>`, `#/history`, `#/task/<id>`).
+- `src/embed/todos/HistoryView.jsx`, `history.js` (+ test) – created: History by day.
+- `src/embed/todos/todosPage.css` – created: the column layout.
+- `src/embed/registry.js` – modified: `?page=todos` shows the To-Do page.
+- `e2e/embed.spec.js` – modified: add, star, details with due date, tick off, History, reopen (wide window); the earlier tests now wait for the real page.
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** `/embed.html?page=todos` (switched on) shows the To-Do page. In Trilium it is the "To-Do" note once the package is imported – after the release.
+**Issues & fixes:** The first screenshot showed the History button as a plain purple link with its text at the top; it now looks like the other buttons. Three embed tests from Step 53 waited for the placeholder's "To-Do" heading and failed in the full run; they now wait for the real page ("All").
+**Commit:** `docs: build log Step 54 (v4.1 part 2)`
