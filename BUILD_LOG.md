@@ -1816,3 +1816,34 @@ npx playwright test e2e/briefs.spec.js --trace off
 - The app's tabs are 84 px wide (for "Today", "Week"); brief names didn't fit and the highlight slid to the wrong place. On this page the tabs share the full width.
 - Briefs are written only by the server for the owner account, so the browser test writes its briefs straight into the local test database.
 **Commit:** `feat: Briefs page in Trilium (v4.2)`
+
+### Step 62 – v4.2 part 4: the Stats page in Trilium (Garmin and Servers)
+**Date:** 2026-12-12 12:00
+**Request:** Owner: "yes, please build v4.2" – stats with the Garmin and server parts, interacting as in the app (design Step 51).
+**Why:**
+- **Stats note:** `embed.html?page=stats` shows Garmin and Servers side by side (one under the other on a narrow note). **Subnotes** Garmin and Servers show one of them full width (`&part=garmin`, `servers`).
+- **As in the app:** Garmin with its 7-day summary, **7 days / Month** and **Refresh** (the same fetch as the app's Refresh); Servers with every server's status, CPU line, load, memory, disk, uptime and services. The inside of the app's Servers window became its own component (`ServerList`); Garmin's was already (`GarminBody`).
+- **Switched off:** a part switched off in Settings → Modules (Garmin "Off", Server health off – its starting value) disappears from the Stats note, and its subnote says "… – switched off in the app".
+
+**Commands run:**
+```bash
+npm run test:trilium
+npx vitest run
+npm run lint
+npm run build && npm run check:separation
+npx playwright test e2e/embed.spec.js -g "Stats page" --trace off
+npx playwright test e2e/servers.spec.js e2e/modules.spec.js --trace off
+gh api -X PUT repos/mkalmutzke/habits/pulls/40/merge -f merge_method=merge   # part 1, all checks green
+```
+
+**Files changed:**
+- `src/embed/stats/StatsPage.jsx`, `statsPage.css` – created: the page with its Garmin and Servers panels.
+- `src/features/servers/ServerWindow.jsx` – modified: `ServerList` on its own.
+- `src/embed/pages.js` (+ `pages.test.js`), `registry.js` – modified: the page `stats` with its parts.
+- `trilium-widget/widgets.json`, `package.test.js`, `README.md` – modified: the note "Stats" with two subnotes.
+- `e2e/embed.spec.js` – modified: both panels with real data, a subnote, Garmin switched off, accessibility.
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** After the release and a new import: "Stats" in the Trilium folder, with subnotes Garmin and Servers.
+**Issues & fixes:** None. PR #40 (part 1) merged into `release/v4.2` with all checks green.
+**Commit:** `feat: Stats page in Trilium (v4.2)`

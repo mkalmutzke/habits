@@ -15,6 +15,15 @@
         { "title": "Canada jobs", "part": "jobs", "icon": "bx bx-briefcase" },
         { "title": "IBKR morning", "part": "ibkr", "icon": "bx bx-line-chart" }
       ]
+    },
+    {
+      "title": "Stats",
+      "page": "stats",
+      "icon": "bx bx-bar-chart-alt-2",
+      "children": [
+        { "title": "Garmin", "part": "garmin", "icon": "bx bx-run" },
+        { "title": "Servers", "part": "servers", "icon": "bx bx-server" }
+      ]
     }
   ]
 }

@@ -1,0 +1,45 @@
+/* v4.2: the Stats page in Trilium – Garmin and the servers side by side,
+   one under the other on a narrow note; a subnote shows one of them. */
+.stats-desk {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+
+.stats-desk.single {
+  grid-template-columns: minmax(0, 52rem);
+  justify-content: center;
+}
+
+.stats-panel {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.stats-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.stats-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.stats-sub {
+  margin: 2px 0 0;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 860px) {
+  .stats-desk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
