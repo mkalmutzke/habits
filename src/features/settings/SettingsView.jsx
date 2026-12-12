@@ -14,6 +14,7 @@ import BriefSettings from '../briefs/BriefSettings.jsx'
 import HabitBreakSettings from './HabitBreakSettings.jsx'
 import CalendarSettings from '../calendar/CalendarSettings.jsx'
 import TriliumSettings from '../trilium/TriliumSettings.jsx'
+import TriliumWidgetsSettings from '../triliumWidgets/TriliumWidgetsSettings.jsx'
 import ServerSettings from '../servers/ServerSettings.jsx'
 import ModuleSettings from './ModuleSettings.jsx'
 import { calendarShown, serverShown } from './modules.js'
@@ -83,6 +84,7 @@ function SettingsView({ user, settings, update, habits, servers, calendars, tril
           />
         </div>
       </SettingsSection>
+      <TriliumWidgetsSettings settings={settings} update={update} />
 
       <SettingsSection id="about" title="About" summary={`v${version}`}>
         <a className="settings-link" href="#/settings/about">

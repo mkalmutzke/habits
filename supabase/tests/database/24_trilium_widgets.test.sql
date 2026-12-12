@@ -3,7 +3,7 @@ begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(9);
+select plan(12);
 
 insert into auth.users (id, email, aud, role)
 values
@@ -29,6 +29,16 @@ select is((select trilium_last_seen_at from public.user_settings), null, 'switch
 update public.user_settings set trilium_widgets = true;
 select is(public.trilium_widgets_check(), true, 'switched on: the gate says yes');
 select isnt((select trilium_last_seen_at from public.user_settings), null, 'switched on: "last used" is recorded');
+
+-- "last used" is written at most every 5 minutes: each write is a live
+-- update to every open page, which checks again – without the pause the
+-- check would set off itself over and over
+update public.user_settings set trilium_last_seen_at = now() - interval '2 minutes';
+select is(public.trilium_widgets_check(), true, 'checked again soon: still on');
+select is((select trilium_last_seen_at from public.user_settings), now() - interval '2 minutes', 'checked again within 5 minutes: "last used" is not written again');
+update public.user_settings set trilium_last_seen_at = now() - interval '10 minutes';
+select public.trilium_widgets_check();
+select is((select trilium_last_seen_at from public.user_settings), now(), 'after 5 minutes: "last used" is written again');
 
 -- B: still off, and A's row is never touched by B's check
 select pg_temp.act_as('22222222-2222-2222-2222-222222222222');

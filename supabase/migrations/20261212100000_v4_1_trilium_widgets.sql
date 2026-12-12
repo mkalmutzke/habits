@@ -18,19 +18,28 @@ comment on column public.user_settings.trilium_last_seen_at is 'v4.1: when an em
 
 -- Runs with the caller's rights: the owner-only rules on user_settings apply,
 -- so it can only ever see and touch the caller's own row.
+-- "Last used" is written at most every 5 minutes: each write is a live update
+-- that makes every open page check again, so writing on every check would
+-- keep setting itself off.
 create or replace function public.trilium_widgets_check()
 returns boolean
-language sql
+language plpgsql
 security invoker
 set search_path = ''
 as $$
-  with seen as (
-    update public.user_settings
-       set trilium_last_seen_at = now()
-     where user_id = (select auth.uid()) and trilium_widgets
-    returning true as ok
-  )
-  select coalesce((select ok from seen), false);
+declare
+  on_ boolean;
+begin
+  select s.trilium_widgets into on_ from public.user_settings s where s.user_id = (select auth.uid());
+  if not coalesce(on_, false) then
+    return false;
+  end if;
+  update public.user_settings s
+     set trilium_last_seen_at = now()
+   where s.user_id = (select auth.uid())
+     and (s.trilium_last_seen_at is null or s.trilium_last_seen_at < now() - interval '5 minutes');
+  return true;
+end;
 $$;
 comment on function public.trilium_widgets_check() is 'v4.1: true if the caller''s Trilium widgets are switched on (then records "last used").';
 

@@ -1,0 +1,48 @@
+/* v4.1: Settings → Trilium widgets */
+.widgets-off,
+.widgets-guide {
+  padding: 14px 16px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.widgets-guide {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.widgets-status {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.widgets-status.connected {
+  color: var(--success);
+}
+
+.widgets-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding-left: 1.4rem;
+}
+
+.widgets-steps li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 4px;
+}
+
+.widgets-steps li::marker {
+  font-family: var(--font-mono);
+  color: var(--amber);
+}
+
+.widgets-download {
+  align-self: flex-start;
+  text-decoration: none;
+}
