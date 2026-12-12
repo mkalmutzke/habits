@@ -38,7 +38,7 @@ test('switched off: only the off message, no data asked for; on: the page', asyn
 
   // switched on (e.g. on the phone) → the open page follows without a reload
   expect((await setSwitch(user, true)).status).toBeLessThan(300)
-  await expect(page.getByRole('heading', { name: 'To-Do' })).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByRole('heading', { name: 'All', exact: true })).toBeVisible({ timeout: 15_000 })
   await expect.poll(async () => (await restAs(user, 'user_settings?select=trilium_last_seen_at')).body[0].trilium_last_seen_at).not.toBeNull()
 
   // switched off again → the page goes away
@@ -70,7 +70,7 @@ test('Settings → Trilium widgets: switch on, the guide and download, then “C
   // a Trilium page opens (same browser = already signed in) → Settings says "Connected"
   const widget = await context.newPage()
   await widget.goto('/embed.html?page=todos')
-  await expect(widget.getByRole('heading', { name: 'To-Do' })).toBeVisible()
+  await expect(widget.getByRole('heading', { name: 'All', exact: true })).toBeVisible()
   await expect(page.getByRole('status').filter({ hasText: /^Connected · last used from Trilium/ })).toBeVisible({ timeout: 15_000 })
 })
 
@@ -82,7 +82,7 @@ test('the embed page checks the switch a few times, not in a loop', async ({ pag
     if (request.url().includes('/rpc/trilium_widgets_check')) checks += 1
   })
   await openSignedIn(page, user, '/embed.html?page=todos')
-  await expect(page.getByRole('heading', { name: 'To-Do' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'All', exact: true })).toBeVisible()
   await page.waitForTimeout(4000)
   expect(checks).toBeLessThanOrEqual(4)
 })
