@@ -1683,3 +1683,27 @@ npx playwright test e2e/shell.spec.js --trace off
 **Result:** Settings → About shows "Version 4.1.0". Live after the release steps above.
 **Issues & fixes:** None.
 **Commit:** `chore: version 4.1.0`
+
+### Step 58 – v4.1 released: database changes on both projects, release merged
+**Date:** 2026-12-12 10:30
+**Request:** Owner: "Can you apply the database changes to habit-test and Prod and once done merge the PR?"; later: "the edge functions are deleted".
+**Why:** The release steps of Step 57. The cloud container can't log in with the Supabase CLI, so Claude used the Supabase connector instead – it runs each migration file's SQL and records it under the same version number, exactly as `npx supabase db push` would, so a later push doesn't run them again.
+
+**Commands run:**
+```bash
+# Supabase connector, habits-test first, then production – for each of the two migration files:
+#   begin; <the migration file's SQL>;
+#   insert into supabase_migrations.schema_migrations (version, name, statements) values (…); commit;
+# check on each project: the 2 new columns and the gate function are there; the old sync's
+# functions, tables, triggers and cron job are gone; both versions are recorded
+gh api -X PUT repos/mkalmutzke/habits/pulls/39/merge -f merge_method=merge
+# owner, on their computer: npx supabase functions delete trilium-sync (both projects)
+# Supabase connector: list the Edge Functions of both projects – trilium-sync is gone
+```
+
+**Files changed:**
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** v4.1.0 is live on habits.mkalmutzke.com with both database changes on habits-test and production. The owner imported the widget package into Trilium; To-Do and Shopping work there.
+**Issues & fixes:** None. Still open for the owner: `git tag v4.1.0 && git push origin v4.1.0`.
+**Commit:** `docs: build log Step 58 (v4.1 released)`
