@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { createUser, openSettingsSection, openSignedIn, restAs } from './helpers.js'
+import { localStack } from './local-stack.js'
 
 const shot = (page, name) =>
   page.screenshot({ path: `test-results/screens/${test.info().project.name}-${name}.png`, fullPage: true })
@@ -294,4 +295,51 @@ test('v4.2 Briefs page: tabs, opening marks a brief as seen, a subnote shows one
   await expect(page.getByRole('heading', { name: 'Morning brief – switched off in the app' })).toBeVisible({ timeout: 15_000 })
   await page.goto('/embed.html?page=briefs')
   await expect(page.getByRole('tablist', { name: 'Briefs' }).getByRole('tab')).toHaveCount(2)
+})
+
+test('v4.2 Stats page: Garmin and Servers side by side, a subnote shows one, a part switched off says so', async ({ page }) => {
+  const user = await createUser('embed-stats')
+  await setSwitch(user, true)
+  // server health on (it starts off in the app), one server that reported
+  await restAs(user, 'user_settings?on_conflict=user_id', {
+    method: 'POST',
+    headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+    body: JSON.stringify({ user_id: user.id, server_display: 'icon' }),
+  })
+  const added = await restAs(user, 'rpc/add_server', { method: 'POST', body: JSON.stringify({ server_name: 'web-1', server_provider: 'netcup' }) })
+  const report = await fetch(`${localStack().url}/functions/v1/server-ingest`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${added.body.token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ cpu: 12, load1: 0.3, load5: 0.2, load15: 0.1, memory_used_mb: 2048, memory_total_mb: 8192, disk_used_gb: 40, disk_total_gb: 160, uptime_s: 90_000 }),
+  })
+  expect(report.ok).toBe(true)
+  // a Garmin day as garmin-sync stores it (the server writes these – straight into the local test database)
+  execFileSync('docker', ['exec', 'supabase_db_habit-tracker', 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-c',
+    `insert into public.garmin_days (user_id, day, steps, resting_hr) values ('${user.id}', current_date, 8421, 52)`])
+
+  await openSignedIn(page, user, '/embed.html?page=stats')
+  await expect(page.getByRole('heading', { name: 'Garmin', level: 2 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Servers', level: 2 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'web-1' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Refresh' })).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Period' })).toBeVisible()
+  await shot(page, 'embed-stats')
+  const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  expect(axe.violations.map((violation) => `${violation.id}: ${violation.nodes.length}`)).toEqual([])
+
+  // a subnote: only Garmin
+  await page.goto('/embed.html?page=stats&part=garmin')
+  await expect(page.getByRole('heading', { name: 'Garmin', level: 2 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Servers', level: 2 })).toHaveCount(0)
+
+  // Garmin switched off in Settings → Modules: the subnote says so, the page keeps the servers
+  await restAs(user, 'user_settings?on_conflict=user_id', {
+    method: 'POST',
+    headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+    body: JSON.stringify({ user_id: user.id, garmin_display: 'off' }),
+  })
+  await expect(page.getByRole('heading', { name: 'Garmin – switched off in the app' })).toBeVisible({ timeout: 15_000 })
+  await page.goto('/embed.html?page=stats')
+  await expect(page.getByRole('heading', { name: 'Servers', level: 2 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Garmin', level: 2 })).toHaveCount(0)
 })
