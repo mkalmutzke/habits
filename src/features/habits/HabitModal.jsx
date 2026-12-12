@@ -18,7 +18,9 @@ import { useReminderDraft } from './useReminderDraft.js'
 // ({ name, subtitle, emoji, groupId }, reminder).
 // v3.6: the habit's group – `groups` are the user's groups, `defaultGroupName`
 // names the default group (groupId null). Without groups the field is hidden.
+// v4.2: `picture` (editing only) is the habit's picture block, shown first.
 function HabitModal({
+  picture = null,
   open,
   onClose,
   onAdd,
@@ -66,6 +68,8 @@ function HabitModal({
       initialFocusRef={inputRef}
       onSubmit={handleSubmit}
     >
+      {picture}
+
       <div className="icon-chips" role="group" aria-label="Icon" style={{ '--chips': choices.length }}>
         {choices.map((option) => (
           <button
