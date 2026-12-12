@@ -41,7 +41,7 @@ export default defineConfig({
     env: { TZ: 'Europe/Zurich' },
     // Unit and component tests. Component tests switch to a simulated browser
     // with a `// @vitest-environment jsdom` line at the top of the file.
-    include: ['src/**/*.test.{js,jsx}', 'supabase/functions/_shared/**/*.test.js'],
+    include: ['src/**/*.test.{js,jsx}', 'supabase/functions/_shared/**/*.test.js', 'trilium-widget/**/*.test.js'],
     setupFiles: ['./src/test/setup.js'],
   },
 })
