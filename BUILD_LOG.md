@@ -1493,3 +1493,57 @@ git status --short   # clean before the step
 **Result:** The design now includes the separation, the switch and the guide. Nothing in the app changes yet.
 **Issues & fixes:** The owner had resized and moved the Habits and Stats artboards on the canvas; those positions were kept.
 **Commit:** `docs: separate Trilium widgets with a switch and setup guide (Step 52)`
+
+### Step 53 – v4.1 part 1: widget package, switch, embed page, Settings → Trilium widgets
+**Date:** 2026-12-12 14:30
+**Request:** Owner: "yes I approve it, please build. v4.1" – the To-Do and Shopping widgets for Trilium as designed in Steps 50–52 (Habits, Briefs and Stats follow in v4.2).
+**Why:** The foundation the two widget pages stand on. Each part on its own:
+- **Widget package** (`trilium-widget/`): Trilium shows a web page inside a note ("Web View" note). The package is a zip in Trilium's own export format with a folder "Habits app" and one Web View note per page (To-Do, Shopping), each pointing at `https://habits.mkalmutzke.com/embed.html?page=…`. `npm run build` makes it fresh every time (`public/trilium/habits-trilium-widgets.zip`, not committed), so it always matches the app's version. A test imports it into a real Trilium in Docker and checks the notes.
+- **The switch in the database:** `user_settings.trilium_widgets` (off by default) and `trilium_last_seen_at`. The function `trilium_widgets_check()` is the first thing a Trilium page asks: "on?" – and only when on it notes "last used". It writes "last used" at most every 5 minutes – every write is a live update that makes open pages ask again, so writing each time would set itself off in a loop (found while building; a database test and a browser test pin it).
+- **Separate entry page** `embed.html` with its own code in `src/embed/`: no app header or tabs, the same sign-in (email code) inside the Trilium note, its own device copy. A gate shows the page only while the switch is on – checked on open, when the note comes back into view, every minute and on every settings change from another device; switched off, the page disappears and what it loaded is dropped. Missing or unknown `?page=` → "Unknown page".
+- **Strict separation:** a unit test fails if any app file imports from `src/embed/`; after the build, `npm run check:separation` (also in CI) follows every script the app can load and fails if it contains the embed page's marker.
+- **Framing rule:** only `/embed.html` may be shown in a frame, and only by `https://notes.mkalmutzke.com` (`frame-ancestors`); every other address still refuses all frames. The app's offline helper (service worker) never answers `/embed.html` with the app.
+- **Settings → Trilium widgets:** the switch; when on, the status line ("Not used from Trilium yet" / "Connected · last used from Trilium 3 min ago") and the 4-step guide: download the package, import it in Trilium, open To-Do and sign in with the code from the email, check the status line.
+- The old v4.0 "Trilium sync" section stays until it is retired later in v4.1.
+
+**Commands run:**
+```bash
+docker pull supabase/storage-api:v1.82.1   # the usual image host was blocked here; re-tagged under its expected name
+npm run db:start
+npx vitest run trilium-widget
+npx vitest run --config vitest.trilium.config.js trilium-widget   # real Trilium in Docker
+npm run db:reset
+npx supabase test db                 # 312 checks
+npx vitest run                       # 416 tests
+npm run lint
+npm run build && node scripts/check-separation.mjs
+npx playwright test --trace off      # whole suite, local stack
+npx supabase stop --no-backup && npm run db:start   # see Issues
+npx playwright test e2e/habit-reminders.spec.js e2e/reminders.spec.js --trace off
+```
+
+**Files changed:**
+- `trilium-widget/widgets.json`, `package.js`, `zip.js`, `build.mjs`, `package.test.js`, `package.real.js`, `README.md` – created: the widget package and its tests.
+- `package.json` – modified: the package is built before `dev` and `build`; new script `check:separation`.
+- `.gitignore` – modified: `public/trilium/` (built file).
+- `vite.config.js` – modified: second entry page `embed.html`; package tests included.
+- `vitest.trilium.config.js`, `playwright.config.js` – modified: package import test; the e2e build makes the package first.
+- `supabase/migrations/20261212100000_v4_1_trilium_widgets.sql` – created: switch, "last used", `trilium_widgets_check()`.
+- `supabase/tests/database/24_trilium_widgets.test.sql` – created: 12 checks (off by default, off/on, at most every 5 minutes, other users, not signed in).
+- `src/features/settings/useSettings.js`, `src/features/about/databaseTables.js` – modified: the new columns.
+- `embed.html`, `src/embed/` (`main.jsx`, `EmbedApp.jsx`, `EmbedGate.jsx`, `pages.js`, `registry.js`, `Placeholder.jsx`, `embed.css` and tests) – created: the Trilium pages' entry and gate.
+- `src/shared/data/DataProvider.jsx` – modified: own device-copy name for the embed page; the switch check is never saved on the device.
+- `vercel.json`, `src/vercelHeaders.test.js` – modified/created: framing rule.
+- `src/sw.js` – modified: `/embed.html` is not answered with the app.
+- `scripts/check-separation.mjs`, `.github/workflows/ci.yml` – created/modified: separation check after the build.
+- `src/features/triliumWidgets/` (`TriliumWidgetsSettings.jsx`, `triliumWidgets.js`, `triliumWidgets.css`, test) – created; `src/features/settings/SettingsView.jsx` – modified: the new Settings section after To-dos.
+- `e2e/embed.spec.js` – created: signed out, off/on/off live, unknown page, Settings guide and download, no check loop.
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** In the app: Settings → Trilium widgets with the switch and, when on, the guide and the download. `/embed.html?page=todos` shows the sign-in, then "switched off" or (switched on) a placeholder "To-Do – this page is on its way"; the real To-Do and Shopping pages come in the next steps. Nothing is live yet – the database change waits for the release.
+**Issues & fixes:**
+- Trilium refused the first zip ("Parent note … not found"): Trilium expects `!!!meta.json` first, then a folder entry – the same order as its own export. Fixed.
+- `supabase start` couldn't download one image from its usual host here; pulled from Docker Hub and renamed locally (container only, nothing in the repository).
+- Two reminder browser tests failed in the full run; after restarting the local stack they passed – a local Edge Functions hiccup, not this change.
+- The separation check first missed scripts referenced with backticks (how Vite writes lazy imports); fixed, and checked by planting the marker in an app script (the check then fails, as it should).
+**Commit:** `docs: build log Step 53 (v4.1 part 1)`
