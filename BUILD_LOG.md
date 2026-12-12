@@ -1227,7 +1227,184 @@ docker start trilium-test && node scripts/trilium-local.mjs && npm run test:tril
 **Issues & fixes:** None.
 **Commit:** `fix: strip Trilium tags without regex (Step 41)`
 
-### Step 42 – Concept: a To-Do widget inside Trilium (design and mockups)
+### Step 42 – Release v4.0.0: Trilium two-way sync is live
+**Date:** 2026-12-07 16:35
+**Request:** "Okay prepare the release and let me know when and what steps I need to execute." – the owner then applied the database changes ("db done") and reported the checks green.
+**Why:** v4.0 (Steps 37–41) syncs the app's to-dos both ways with the owner's Trilium notes. The database part (migrations and the `trilium-sync` Edge Function) went out first, run by the owner on `habits-test` and then on production; only after that may the app code go live, so the new screens never talk to a database that doesn't know them yet.
+
+**Commands run:**
+```bash
+gh api -X PUT repos/mkalmutzke/habits/pulls/29/merge -f merge_method=squash   # Step 41 fix into release/v4.0
+gh api -X PUT repos/mkalmutzke/habits/pulls/27/merge -f merge_method=merge    # release/v4.0 → main, all checks green incl. CodeQL
+git checkout -B claude/nifty-knuth-q6izpr origin/main                          # working branch starts again from main
+```
+Run by the owner before (on their computer, CLI linked to `habits-test`, then production):
+```bash
+npx supabase db push
+npx supabase functions deploy trilium-sync
+```
+
+**Files changed:**
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** v4.0.0 is live at https://habits.mkalmutzke.com (Vercel production deployment finished). Settings → Trilium sync: connect, pick a root note, switch on, "Sync now". The sync then runs by itself every 5 minutes and within a minute after a change in the app.
+**Still to do (owner):** create an ETAPI token in Trilium (Options → ETAPI) and enter it in Settings; tag the release (`git tag v4.0.0`); link the Supabase CLI back to `habits-test`. Emergency stop for the automatic runs: `select cron.unschedule('trilium-sync');` in the SQL editor.
+**Issues & fixes:** CodeQL flagged the HTML-to-text code twice on the release PR – fixed in Steps 40 and 41.
+**Commit:** `docs: release v4.0.0 (Step 42)`
+
+### Step 43 – Session handoff
+**Date:** 2026-12-07 16:45
+**Request:** "wrap up"
+**Why:** The next session (web, VS Code or terminal) starts from the repository, not from this conversation, so the current state has to be written down there.
+
+**Commands run:**
+```bash
+git status -sb && git log --oneline origin/main..HEAD
+gh api "repos/mkalmutzke/habits/pulls?state=open"   # still open: #21 (dependabot), #12 (old handoff)
+```
+
+**Files changed:**
+- `docs/NEXT_SESSION.md` – modified: "Where we stopped" now describes v4.0.0 live, the owner's open setup steps, the open PRs and the next topics; two tooling quirks added (CI image rate limit, local Trilium tests).
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** The next session sees v4.0.0 as live and knows what is left.
+**Issues & fixes:** None.
+**Commit:** `docs: session handoff (Step 43)`
+
+### Step 44 – Concept: shopping list sync with a Trilium note (v4.1)
+**Date:** 2026-12-11 18:40
+**Request:** Owner: add a sync option for the shopping list – both ways, one Trilium note with checkboxes, the note chosen in Settings, every 15 minutes plus a "Sync now" button, no ticked or deleted items in the note, the app is leading.
+**Why:** The owner keeps notes in Trilium and wants the shopping list there too, as a simple checkbox list. No code yet – this step fixes the design. Mockups (private page on the owner's claude.ai account): "Shopping list ↔ Trilium – mockups" – https://claude.ai/artifact/XmKoP3dPJQNwBTroxKHj7F. Decisions:
+- **Approach:** the existing Edge Function `trilium-sync` gets a "shopping" action; the Trilium connection (server and token) from v4.0 is reused – no second token. A second Edge Function would only repeat the connection code; putting the list into the to-do tree doesn't fit (one note per item there).
+- **Settings → Shopping list sync:** shopping note (paste the note link → Check and save; changing it warns first), on/off, status line, Sync now. Works without the to-do sync being switched on.
+- **The note:** Trilium's own checkbox list, every item still to buy, in the app's order, unticked. The sync owns the whole note; every text line in it counts as an item.
+- **Rules (owner's answers):** a box ticked in Trilium ticks the item in the app; a new line is a new item at the end; a line whose text changed in place renames the item; a deleted line ticks the item (owner: 1a – undo by unticking). The app leads: when an item changed on both sides since the last sync, the app's version wins, and the order comes from the app. "Sync now" syncs both ways (no "overwrite from the app").
+- **Timing:** every 15 minutes and within a minute after a change in the app (owner: yes), via a scheduler job that only calls the function when a sync is due.
+- **Safety:** a note emptied completely while the app has 5 or more open items ticks nothing – the note is rewritten and the status says so. Trilium not reachable or note missing: nothing changes, the status shows the error.
+- **My calls:** items with the same name are matched in order; a line that is already ticked when it appears in Trilium is ignored.
+- **Data:** a new table `trilium_shopping_sync` (one row per user: note, switch, status, what was written last time); only the owner of a row can read it. `shopping_items` stays as it is.
+- **Delivery:** v4.1 in two PRs into `release/v4.1` (1: database, comparing logic, Edge Function; 2: Settings section), then the release PR. The owner runs `npx supabase db push` and deploys `trilium-sync` before the release.
+
+**Commands run:**
+```bash
+# read the shopping list code and the v4.0 Trilium sync
+cat supabase/migrations/20261011160000_v3_shopping.sql src/features/shopping/shopping.js src/features/shopping/useShopping.js
+cat src/features/trilium/TriliumSettings.jsx src/features/trilium/SyncActions.jsx src/features/trilium/RootForm.jsx
+```
+
+**Files changed:**
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** The design is approved by the owner ("yes, go ahead"); next comes the step-by-step plan, then the PRs.
+**Issues & fixes:** None.
+**Commit:** `docs: shopping list sync concept (Step 44)`
+
+### Step 45 – Shopping list sync, part 1: database, comparing, Edge Function (v4.1)
+**Date:** 2026-12-11 20:10
+**Request:** Owner: build the shopping list sync as designed in Step 44 ("please go with the native way": Claude builds every task itself, one review of the whole branch at the end).
+**Why:** The engine first, without a screen: reading and writing the Trilium note, comparing it with the app, the database part and the Edge Function. The Settings section follows in part 2.
+- **Reading the note** (`shoppingNote.js`): every text line is an item – a checkbox line (both ways Trilium writes them), a paragraph, a heading or a list item; a ticked box is noticed. Tags are dropped by a character scanner (as in Step 41, so the security scan stays quiet). **Writing** makes Trilium's own checkbox list, all unticked.
+- **Comparing** (`shoppingMerge.js`): the note has no hidden ids, so its lines are compared with what the last sync wrote (the "base"). A line found again is the same item (moved lines change nothing – the order comes from the app). Between two lines found again: as many changed lines as missing ones = renamed in place; otherwise the missing ones were deleted (→ ticked) and the others are new. An item changed, ticked or deleted in the app since the last sync is not touched (the app leads). A note emptied completely while 5 or more items are open changes nothing.
+- **Database** (migration `…v4_1_trilium_shopping.sql`): table `trilium_shopping_sync` (one row per user: note, switch, status, base); the app can only read its row and switch it on or off. Server functions to store the note, claim and finish a run, read the list and apply Trilium's changes – only to that user's items. A change in the app makes the sync due; the scheduler job `trilium-shopping` looks every minute and calls the function only when a sync is due (changed in the app, or 15 minutes since the last run).
+- **Edge Function** `trilium-sync`: new actions `shopping-note` (check a pasted note: it must exist and be a text note), `shopping-sync` (Sync now) and `shopping-scheduled` (the scheduler).
+
+**Commands run:**
+```bash
+git push origin origin/main:refs/heads/release/v4.1     # the integration branch for v4.1
+npx vitest run supabase/functions/_shared               # 149 passed (new: note 5, comparing 14, sync run 8)
+npm run db:reset && psql … < supabase/tests/database/24_trilium_shopping.test.sql   # 21/21; all DB tests 319+ ok
+docker start trilium-test && node scripts/trilium-local.mjs && npm run test:trilium # 24 passed (7 new, against the real Trilium)
+npm run lint && npm test -- --run && npm run build      # 419 unit tests passed
+npx supabase stop --no-backup && npm run db:start && npm run dev:push-keys && npx playwright test
+```
+
+**Files changed:**
+- `supabase/functions/_shared/shoppingNote.js` (+ test) – created: read and write the note.
+- `supabase/functions/_shared/shoppingMerge.js` (+ test) – created: compare the note with the app.
+- `supabase/functions/_shared/shoppingSync.js`, `shoppingScenarios.js`, `shoppingSync.test.js` – created: one sync run, its scenarios (in memory and against the real Trilium).
+- `supabase/functions/_shared/triliumState.js` – modified: the entity decoder is shared (`decodeEntities`); a broken number like `&#99999999;` no longer stops it.
+- `supabase/functions/_shared/trilium.js`, `triliumFake.js`, `triliumFixtures.js`, `triliumSync.real.js` – modified: test notes can have a type; an in-memory shopping list; the real-Trilium run includes the shopping scenarios.
+- `supabase/functions/trilium-sync/index.ts` – modified: the three shopping actions.
+- `supabase/migrations/20261211100000_v4_1_trilium_shopping.sql`, `supabase/tests/database/24_trilium_shopping.test.sql` – created.
+- `e2e/briefs.spec.js` – modified: wait for the window's fade-in before the contrast check.
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** The shopping list can be synced by the server; nothing shows in the app yet (part 2). No change to the live database until the release.
+**Issues & fixes:** The server role may not read `shopping_items` directly (v3 rules), so the sync reads the list through a new server function `shopping_items_of`. One test expected "delete + new" where a line replaced in the same spot is a rename by the agreed rule – the test was corrected. The end-to-end run (82 of 83) showed an older test that sometimes fails: the briefs test checked the colour contrast while the World news window was still fading in, so the text looked a little too faint. The test now waits until the fade is over (`e2e/briefs.spec.js`, 10 of 10 runs passed).
+**Commit:** `docs: shopping list sync part 1 (Step 45)`
+
+### Step 46 – Shopping list sync, part 2: the Settings section (v4.1)
+**Date:** 2026-12-11 19:40
+**Request:** Owner: build the shopping list sync as designed in Step 44 – here the part you see: Settings → "Shopping list sync".
+**Why:** The owner chooses the Trilium note, switches the sync on and off and can start it by hand ("Sync now"); the status line says when it last ran and what went wrong.
+- **Settings → Shopping list sync** (new section, just below Trilium sync, as in the mockups): without a Trilium connection it says to set that up first (the mockup's "Go to Trilium sync" button became this hint, because the section sits right above). Otherwise: the note (paste a Trilium link or note id, "Check and save" – the server checks that it exists and is a text note), the switch "Sync shopping list", the status line and "Sync now". Changing to another note first warns that the list will be written into the new note and its lines become new items.
+- **Status line**: "Last synced today 14:30 – 2 changes.", or the error ("Shopping note not found in Trilium – …"), or a notice ("The note was empty – it was written again from the app.").
+- The app reads its row of `trilium_shopping_sync` like every other table (live updates included); the note and "Sync now" go through the Edge Function `trilium-sync`.
+
+**Commands run:**
+```bash
+npx vitest run src/features/trilium        # new Settings tests (6) plus the status line
+npm run lint && npm test -- --run && npm run build   # 425 unit tests passed
+npx playwright test --trace off            # 84 passed, incl. the new shopping sync test
+```
+
+**Files changed:**
+- `src/features/trilium/ShoppingSyncSettings.jsx`, `ShoppingNoteForm.jsx`, `useShoppingSync.js` (+ `ShoppingSyncSettings.test.jsx`) – created: the section, the note form, the connection to the server.
+- `src/features/trilium/trilium.js` – modified: `shoppingStatusLine` (the status line text).
+- `src/App.jsx`, `src/features/settings/SettingsView.jsx` – modified: show the section below Trilium sync.
+- `src/shared/data/tables.js`, `src/features/about/databaseTables.js` – modified: the new table is loaded and listed under About → Database.
+- `e2e/trilium.spec.js` – modified: new test "v4.1 shopping list sync: needs the connection, an unreachable note is explained".
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** Locally (`npm run dev`, http://localhost:5173/#/settings) the section "Shopping list sync" appears below Trilium sync. A real sync needs the owner's Trilium after the release.
+**Issues & fixes:** A first e2e run broke because `npm run build` ran at the same time and replaced the build the tests were using; run again on its own: 84 passed. The tests also showed a crash right after saving the first note (the form showed the note before the server's row had arrived); it now shows the name from the server's answer – a test checks it.
+**Commit:** `feat: Settings section for the shopping list sync`
+
+### Step 47 – Version 4.1.0
+**Date:** 2026-12-11 20:05
+**Request:** Owner: shopping list sync (Steps 44–46) – the version number for the release.
+**Why:** About shows the version; with the shopping list sync the app becomes 4.1.0 (a new feature, nothing changed for existing ones).
+
+**Commands run:**
+```bash
+npm version 4.1.0 --no-git-tag-version     # package.json and package-lock.json
+npx vitest run src/features/about/AboutPage.test.jsx   # first failed with the old number, then 3 passed
+npx playwright test e2e/shell.spec.js --trace off      # 6 passed
+```
+
+**Files changed:**
+- `package.json`, `package-lock.json` – modified: version 4.1.0.
+- `src/features/about/AboutPage.test.jsx`, `e2e/shell.spec.js` – modified: expect "Version 4.1.0".
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** About → "Version 4.1.0".
+**Issues & fixes:** None.
+**Commit:** `chore: version 4.1.0`
+
+### Step 48 – Shopping list sync removed again
+**Date:** 2026-12-11 20:30
+**Request:** Owner: "remove all changes and update you did on the last request for the shopping list."
+**Why:** The owner decided against the shopping list sync with Trilium (Steps 44–47). It never went live: the database change and the Edge Function were not deployed to habits-test or production, and nothing reached `main`. So removing it means setting the code back to `main`. Steps 44–47 stay in this log as history (entries are never deleted); this entry records that they were undone.
+
+**Commands run:**
+```bash
+gh api -X PATCH repos/mkalmutzke/habits/pulls/31 -f state=closed    # part 2 PR closed, not merged
+# every file the shopping work changed: back to main's version, new files removed
+git checkout origin/main -- <changed files>;  git rm <new files>
+npm run lint && npm test -- --run     # 392 unit tests passed
+```
+
+**Files changed:**
+- Removed: `src/features/trilium/ShoppingNoteForm.jsx`, `ShoppingSyncSettings.jsx` (+ test), `useShoppingSync.js`; `supabase/functions/_shared/shoppingNote.js`, `shoppingMerge.js`, `shoppingSync.js`, `shoppingScenarios.js` (+ tests); migration `20261211100000_v4_1_trilium_shopping.sql`; DB test `24_trilium_shopping.test.sql`.
+- Back to main's version: `src/App.jsx`, `src/features/settings/SettingsView.jsx`, `src/features/trilium/trilium.js`, `src/shared/data/tables.js`, `src/features/about/databaseTables.js`, `supabase/functions/trilium-sync/index.ts`, `supabase/functions/_shared/trilium.js`, `triliumFake.js`, `triliumFixtures.js`, `triliumState.js`, `triliumSync.real.js`, `e2e/trilium.spec.js`; version back to 4.0.0 (`package.json`, `package-lock.json`, `AboutPage.test.jsx`, `e2e/shell.spec.js`).
+- Kept: `e2e/briefs.spec.js` – the fix from Step 45 for the briefs test that failed now and then (it waits for the window's fade-in); it has nothing to do with the shopping list.
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** The app is as in v4.0.0 again; Settings has no "Shopping list sync". The shopping list itself works as before.
+**Issues & fixes:** None.
+**Commit:** `revert: remove the shopping list sync (Steps 44–47)`
+
+### Step 49 – Concept: a To-Do widget inside Trilium (design and mockups)
 **Date:** 2026-12-11 21:55
 **Request:** Owner: design a widget for Trilium that works like a real to-do app (groups, lists, tasks, favourites, due dates, reminders, steps, history of done tasks), sits on the synced root note tree and stays fully in sync with the Habits app; propose app changes where needed.
 **Why:** Since v4.0 the to-dos are in Trilium as plain notes and labels – changing a due date means typing `#due=…`, changing a list means dragging a note. The owner uses Trilium on the desktop and Habits on the phone, finds the 5-minute sync fine, and wants list, group, due date and reminder to be **options of the task** (pickers), with the same look and feel as the Habits app. No code yet – this step only fixes the design. Decisions from the conversation:
@@ -1246,17 +1423,17 @@ git status --short   # clean before the step
 
 **Result:** A design to review – open the canvas link above. The first artboard is clickable (pick lists, tick off, star, open a task). Nothing in the app changes yet.
 **Issues & fixes:** None.
-**Commit:** `docs: Trilium To-Do widget concept (Step 42)`
+**Commit:** `docs: Trilium To-Do widget concept (Step 49)`
 
-### Step 43 – Concept revised: Trilium widgets read and write the database directly (To-Do and Shopping)
+### Step 50 – Concept revised: Trilium widgets read and write the database directly (To-Do and Shopping)
 **Date:** 2026-12-11 22:10
 **Request:** Owner: change the design so the widget reads and writes the database directly – no sync function in the Habits app needed – and add the shopping list as a second widget, also directly on the database.
-**Why:** This replaces Step 42's approach A (a widget on top of the synced note tree). Decisions from the conversation:
+**Why:** This replaces Step 49's approach A (a widget on top of the synced note tree). Decisions from the conversation:
 - **Approach 1 (owner's pick):** Trilium shows two pages of the Habits app itself through its built-in **Web View** note type (label `#webViewSrc`): "To-Do" → `habits.mkalmutzke.com/embed/todos`, "Shopping" → `…/embed/shopping`. They use the app's own code, look, owner-only rules and live updates, so a change on the phone shows in Trilium at once and the other way round. Every app release updates them. Sign-in uses the app's email code, once per Trilium; the session stays with the embedded page, never in a note. **Approach 2** (a code bundle inside Trilium that calls the database) was dropped: re-import on every update, a login any Trilium script could read, and the app's page addresses would clash with Trilium's.
 - **Owner accepted the trade-off:** to-dos are no longer Trilium notes (no Trilium search, links or offline copy).
 - **App changes proposed:** a second small entry page (`embed.html`, reached through `/embed/*`) with a three-column to-do layout (lists · tasks · details, pickers, History of the last 360 days) and the shopping list; only `/embed/*` may be framed, and only by `notes.mkalmutzke.com` – every other page keeps `frame-ancestors 'none'` / `DENY` (today all pages forbid framing, see `vercel.json`); the **v4.0 Trilium sync is retired** (switched off, then a new migration removes its timer, tables and functions; code, tests, CI job and Settings section go; `repeatRule.js` stays; the old notes stay in Trilium until the owner deletes them).
 - **Calls made by Claude (open for the owner to change):** on the desktop, Enter keeps the shopping field open for the next item (the app closes it after each item, owner's v3.1 choice) and pasting several lines adds one item per line; the sync code is removed, not just switched off.
-- Delivery planned in 5 PRs into `release/v4.1`. The canvas from Step 42 was updated (new Shopping artboard, sync diagram replaced, written design rewritten): https://claude.ai/artifact/MsW5Xg5anQqgZySiBT19ph
+- Delivery planned in 5 PRs into `release/v4.1`. The canvas from Step 49 was updated (new Shopping artboard, sync diagram replaced, written design rewritten): https://claude.ai/artifact/MsW5Xg5anQqgZySiBT19ph
 
 **Commands run:**
 ```bash
@@ -1268,12 +1445,12 @@ git status --short   # clean before the step
 
 **Result:** A revised design to review on the canvas. The To-Do and Shopping artboards are clickable. Nothing in the app changes yet.
 **Issues & fixes:** Found while checking: the embed pages can keep the app's own `#/…` task addresses – inside a frame they don't touch Trilium's address, so no extra navigation work is needed.
-**Commit:** `docs: Trilium widgets read the database directly (Step 43)`
+**Commit:** `docs: Trilium widgets read the database directly (Step 50)`
 
-### Step 44 – Concept extended: Habits (with a habit picture), Briefs and Stats in Trilium
+### Step 51 – Concept extended: Habits (with a habit picture), Briefs and Stats in Trilium
 **Date:** 2026-12-11 22:20
 **Request:** Owner: the design looks good; add the habits section the same way, with a picture in the habit details (shown in Trilium and in the app's habit details); add the briefs (a "Briefs" note with a subnote per brief, same content and links); and a similar setup for stats with the Garmin and server parts, interacting as in the app.
-**Why:** The same approach as Step 43 – Trilium Web View notes showing pages of the app itself, reading and writing the database directly – now for more parts of the app. Decisions and proposals:
+**Why:** The same approach as Step 50 – Trilium Web View notes showing pages of the app itself, reading and writing the database directly – now for more parts of the app. Decisions and proposals:
 - **Trilium setup:** a folder "Habits app" with Web Views To-Do, Shopping, Habits, Briefs (with World news, Canada jobs, IBKR morning) and Stats (with Garmin, Servers). A parent page shows all its parts (Briefs: tabs; Stats: side by side); a subnote shows one part full width (`/embed/briefs/world`, `/embed/stats/garmin`, …).
 - **Habits page:** the week grid as in the app (click: done → break → empty, streaks, groups, Habit months, New habit) plus a details panel for the selected habit.
 - **Habit picture (new in the app):** one per habit in a private Supabase Storage bucket `habit-pictures` (folder per user; only the owner may read, add or delete), remembered in a new `habits.picture_path`. The browser shrinks it before upload (1600 px, WebP, under ~1 MB), which also drops the photo's location data. App: at the top of the habit window with Take photo / Choose… / remove, tap for full screen. Trilium: Change picture…, drop or paste. Shown through short-lived signed links; the app's `img-src` rule must allow the storage address.
@@ -1292,9 +1469,9 @@ git status --short   # clean before the step
 
 **Result:** An extended design to review on the canvas; Habits, Briefs and Stats artboards are clickable. Nothing in the app changes yet.
 **Issues & fixes:** The owner had moved the "How it works" artboard on the canvas; the files were compared before publishing and that change was kept.
-**Commit:** `docs: Trilium widgets for habits, briefs and stats (Step 44)`
+**Commit:** `docs: Trilium widgets for habits, briefs and stats (Step 51)`
 
-### Step 45 – Concept: strict separation of app and Trilium widgets, switch and setup guide
+### Step 52 – Concept: strict separation of app and Trilium widgets, switch and setup guide
 **Date:** 2026-12-11 22:30
 **Request:** Owner: add a strict separation between the Habits app and the Trilium widget; in the app's settings an option to turn the Trilium setup on or off; when on, a short guide on how to download the widget (habits repository or a new one – Claude's decision) and how to set up Trilium and connect it to the app.
 **Why:** The owner wants the widgets to be clearly optional and apart from the app. Decisions (Claude's calls, the owner left them open):
@@ -1315,4 +1492,4 @@ git status --short   # clean before the step
 
 **Result:** The design now includes the separation, the switch and the guide. Nothing in the app changes yet.
 **Issues & fixes:** The owner had resized and moved the Habits and Stats artboards on the canvas; those positions were kept.
-**Commit:** `docs: separate Trilium widgets with a switch and setup guide (Step 45)`
+**Commit:** `docs: separate Trilium widgets with a switch and setup guide (Step 52)`
