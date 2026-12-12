@@ -69,7 +69,7 @@ jobs:
       - run: npm run test:db
 
   trilium:
-    name: Trilium sync (real Trilium in Docker)
+    name: Trilium widget package (real Trilium in Docker)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -78,7 +78,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      # a fresh, throwaway Trilium (pinned version – the one the sync was checked against)
+      # a fresh, throwaway Trilium (pinned version – the one the widget package was checked against)
       - run: docker run -d --name trilium-test -p 8080:8080 triliumnext/trilium:v0.108.0
       - run: node scripts/trilium-local.mjs
       - run: npm run test:trilium

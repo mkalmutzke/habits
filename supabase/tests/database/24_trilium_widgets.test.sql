@@ -3,7 +3,7 @@ begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(12);
+select plan(17);
 
 insert into auth.users (id, email, aud, role)
 values
@@ -54,6 +54,14 @@ select is(public.trilium_widgets_check(), false, 'no settings row: off');
 -- not signed in: not allowed at all
 set local role anon;
 select throws_ok($$ select public.trilium_widgets_check() $$, '42501', null, 'anon can''t call the gate');
+
+-- v4.1: the v4.0 sync is gone
+set local role postgres;
+select hasnt_table('public', 'trilium_connection', 'the sync connection table is gone');
+select hasnt_table('private', 'trilium_tokens', 'the stored ETAPI tokens are gone');
+select hasnt_table('private', 'trilium_links', 'the note links are gone');
+select is((select count(*) from cron.job where jobname = 'trilium-sync'), 0::bigint, 'the sync no longer runs every minute');
+select is((select count(*) from pg_trigger where tgname like '%trilium%'), 0::bigint, 'no trigger marks a sync as due');
 
 select * from finish();
 rollback;

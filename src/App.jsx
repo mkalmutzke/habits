@@ -17,7 +17,6 @@ import ServerWindow from './features/servers/ServerWindow.jsx'
 import { serverStatus, worstTone } from './features/servers/serverStatus.js'
 import { useServers } from './features/servers/useServers.js'
 import { useCalendars } from './features/calendar/useCalendars.js'
-import { useTrilium } from './features/trilium/useTrilium.js'
 import { garminDisplay, ibkrShown, serverShown } from './features/settings/modules.js'
 import SettingsView from './features/settings/SettingsView.jsx'
 import ListsView from './features/todos/ListsView.jsx'
@@ -69,7 +68,6 @@ function SignedInApp({ user }) {
   const briefs = useBriefs()
   const servers = useServers()
   const calendars = useCalendars()
-  const trilium = useTrilium()
   const now = useNow()
   const reminders = useReminders(user.id)
   const { settings, update: updateSettings } = useSettings(user.id)
@@ -189,7 +187,7 @@ function SignedInApp({ user }) {
             </Suspense>
           )}
           {route.view === 'settings' && route.id !== 'about' && (
-            <SettingsView user={user} settings={settings} update={updateSettings} habits={habits} servers={servers} calendars={calendars} trilium={trilium}>
+            <SettingsView user={user} settings={settings} update={updateSettings} habits={habits} servers={servers} calendars={calendars}>
               <NotificationSettings user={user} settings={settings} update={updateSettings} pushOnThisDevice={pushOnThisDevice} />
             </SettingsView>
           )}

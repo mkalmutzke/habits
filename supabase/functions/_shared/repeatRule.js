@@ -1,6 +1,6 @@
-// Repeating tasks: the due date of the next task. Shared by the app
-// (src/features/todos/repeat.js) and the server (trilium-sync: a repeating
-// task ticked off in Trilium gets its next task like in the app).
+// Repeating tasks: the due date of the next task. Used by the app
+// (src/features/todos/repeat.js); it lives here so server code can share it
+// (v4.0's trilium-sync did; retired in v4.1).
 // A rule is stored in todo_tasks.repeat_rule:
 //   { freq: 'daily' | 'weekly' | 'monthly' | 'yearly', interval: 1…365, weekdays?: [0…6] }
 // weekdays (only for weekly): 0 = Monday … 6 = Sunday. Dates are "YYYY-MM-DD"
