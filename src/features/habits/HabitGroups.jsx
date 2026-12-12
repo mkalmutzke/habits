@@ -7,17 +7,17 @@ import HabitWeekGrid from './HabitWeekGrid.jsx'
 // "x of y" ticked today; every group is folded at app start and opens and
 // closes like the Habits card itself. `groups` comes from groupHabits().
 // Dragging reorders the habits inside a group only.
-function HabitGroups({ groups, today, onToggle, onEdit, onMove, breakLimit = null, disabled }) {
+function HabitGroups({ groups, today, onToggle, onEdit, onMove, breakLimit = null, disabled, editLabel }) {
   return (
     <div className="habit-groups">
       {groups.map((group) => (
-        <HabitGroup key={group.id ?? 'default'} group={group} today={today} onToggle={onToggle} onEdit={onEdit} onMove={onMove} breakLimit={breakLimit} disabled={disabled} />
+        <HabitGroup key={group.id ?? 'default'} group={group} today={today} onToggle={onToggle} onEdit={onEdit} onMove={onMove} breakLimit={breakLimit} disabled={disabled} editLabel={editLabel} />
       ))}
     </div>
   )
 }
 
-function HabitGroup({ group, today, onToggle, onEdit, onMove, breakLimit, disabled }) {
+function HabitGroup({ group, today, onToggle, onEdit, onMove, breakLimit, disabled, editLabel }) {
   const [open, setOpen] = useSectionOpen(`habit-group-${group.id ?? 'default'}`)
   const id = useId()
 
@@ -43,6 +43,7 @@ function HabitGroup({ group, today, onToggle, onEdit, onMove, breakLimit, disabl
             breakLimit={breakLimit}
             disabled={disabled}
             label={`${group.name}, last days`}
+            editLabel={editLabel}
           />
         </div>
       )}

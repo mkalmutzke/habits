@@ -4,6 +4,7 @@
   "folder": { "title": "Habits app", "icon": "bx bx-grid-alt" },
   "notes": [
     { "title": "To-Do", "page": "todos", "icon": "bx bx-check-square" },
-    { "title": "Shopping", "page": "shopping", "icon": "bx bx-cart" }
+    { "title": "Shopping", "page": "shopping", "icon": "bx bx-cart" },
+    { "title": "Habits", "page": "habits", "icon": "bx bx-calendar-check" }
   ]
 }

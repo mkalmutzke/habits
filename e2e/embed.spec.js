@@ -175,3 +175,73 @@ test('Shopping page: Enter adds and keeps the field, a pasted list, tick, clear 
   await page.getByLabel('Rename Bread').press('Enter')
   await expect(page.getByRole('button', { name: 'Rye bread' })).toBeVisible()
 })
+
+// v4.2: a 1×1 PNG for the picture tests
+const PNG_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+
+// drops (or pastes) a picture the way Trilium's frame gets it from the desktop
+function sendPicture(page, how, selector) {
+  return page.evaluate(
+    ([base64, kind, target]) => {
+      const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))
+      const transfer = new DataTransfer()
+      transfer.items.add(new File([bytes], 'dog.png', { type: 'image/png' }))
+      const element = target ? document.querySelector(target) : document.body
+      const event =
+        kind === 'drop'
+          ? new DragEvent('drop', { dataTransfer: transfer, bubbles: true, cancelable: true })
+          : new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true })
+      element.dispatchEvent(event)
+    },
+    [PNG_BASE64, how, selector],
+  )
+}
+
+test('v4.2 Habits page: the grid, a habit’s details, a picture dropped and pasted, the edit window', async ({ page }) => {
+  const user = await createUser('embed-habits')
+  await setSwitch(user, true)
+  await restAs(user, 'habits', {
+    method: 'POST',
+    body: JSON.stringify([
+      { user_id: user.id, name: 'Walk', emoji: '🐕', position: 1 },
+      { user_id: user.id, name: 'Read', emoji: '✨', position: 2 },
+    ]),
+  })
+  await openSignedIn(page, user, '/embed.html?page=habits')
+
+  // the first habit is selected; its details sit next to the grid
+  const details = page.getByRole('article', { name: 'Walk – details' })
+  await expect(details).toBeVisible()
+  await expect(details.getByText('No picture yet – choose one, or drop or paste it here.')).toBeVisible()
+  await expect(details.getByText('None', { exact: true })).toBeVisible()
+
+  // ticking works as in the app
+  await page.getByRole('button', { name: /^Walk, \w+ \d+ \w+: not done/ }).last().click()
+  await expect.poll(async () => (await restAs(user, 'habit_completions?select=day')).body.length).toBe(1)
+  await expect(details.getByText('1 day done')).toBeVisible()
+
+  // a dropped picture is saved for the selected habit
+  await sendPicture(page, 'drop', '.habit-details .habit-picture')
+  await expect(details.getByRole('img', { name: 'Picture of Walk' })).toBeVisible()
+  const first = (await restAs(user, 'habits?select=picture_path&name=eq.Walk')).body[0].picture_path
+  expect(first).toMatch(new RegExp(`^${user.id}/.+\\.webp$`))
+
+  // pasted anywhere on the page: replaces it
+  await sendPicture(page, 'paste')
+  await expect.poll(async () => (await restAs(user, 'habits?select=picture_path&name=eq.Walk')).body[0].picture_path).not.toBe(first)
+  await shot(page, 'embed-habits')
+  const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  expect(axe.violations.map((violation) => `${violation.id}: ${violation.nodes.length}`)).toEqual([])
+
+  // another habit's name shows its details
+  await page.getByRole('button', { name: 'Read – details' }).click()
+  await expect(page.getByRole('article', { name: 'Read – details' })).toBeVisible()
+
+  // "Edit habit…" opens the app's window (the picture stays in the panel)
+  await page.getByRole('button', { name: 'Edit habit…' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Edit habit' })
+  await dialog.getByLabel('Habit name').fill('Read 10 pages')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('article', { name: 'Read 10 pages – details' })).toBeVisible()
+  expect((await restAs(user, 'habits?select=name&order=position')).body).toEqual([{ name: 'Walk' }, { name: 'Read 10 pages' }])
+})

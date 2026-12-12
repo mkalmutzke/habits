@@ -7,6 +7,7 @@ describe('pageFromLocation', () => {
     expect(pageFromLocation('?page=shopping')).toBe('shopping')
     expect(PAGES.todos.title).toBe('To-Do')
     expect(PAGES.shopping.title).toBe('Shopping')
+    expect(pageFromLocation('?page=habits')).toBe('habits')
   })
 
   it('missing or unknown page → null', () => {
