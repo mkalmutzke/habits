@@ -9,24 +9,14 @@ import TaskDetail from '../../features/todos/TaskDetail.jsx'
 import '../../features/settings/settings.css'
 import '../../features/todos/todos.css'
 import { useTodos } from '../../features/todos/useTodos.js'
-import { parseRoute } from '../../shared/hooks/useRoute.js'
 import { useToday } from '../../shared/hooks/useToday.js'
 import HistoryView from './HistoryView.jsx'
+import { todoColumns } from './todoColumns.js'
 import './todosPage.css'
 
 function subscribe(onChange) {
   window.addEventListener('hashchange', onChange)
   return () => window.removeEventListener('hashchange', onChange)
-}
-
-// What the address (#/…) asks for: the middle column (a list or History)
-// and the task on the right. #/task/<id> leaves the middle as it was.
-export function todoColumns(hash) {
-  if (/^#\/history\b/.test(hash)) return { middle: { kind: 'history' }, taskId: null, source: null }
-  const route = parseRoute(hash)
-  if (route.view === 'list') return { middle: { kind: 'list', id: route.id }, taskId: null, source: null }
-  if (route.view === 'task') return { middle: null, taskId: route.id, source: route.query.source }
-  return { middle: null, taskId: null, source: null }
 }
 
 // The To-Do page in Trilium (v4.1, design "To-Do desktop"): the app's lists on
