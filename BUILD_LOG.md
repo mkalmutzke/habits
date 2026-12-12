@@ -1609,3 +1609,45 @@ npx vitest run
 **Result:** `/embed.html?page=shopping` (switched on) shows the Shopping page; in Trilium the "Shopping" note after the release.
 **Issues & fixes:** None.
 **Commit:** `docs: build log Step 55 (v4.1 part 3)`
+
+### Step 56 – v4.1 part 4: the v4.0 Trilium sync is retired
+**Date:** 2026-12-12 16:30
+**Request:** Owner (Step 50): the widgets read and write the database directly, "so no need for a sync function in the habits app".
+**Why:** With the To-Do page inside Trilium, nothing needs to be copied to Trilium notes any more. Keeping the sync would mean two ways to change the same to-dos, an ETAPI token stored on the server, and a job running every minute – for nothing. What goes:
+- **In the database** (new migration):
+  - the `trilium-sync` schedule
+  - the four triggers that marked a sync as due after every to-do change
+  - the sync's 16 functions
+  - its three tables: the connection, the stored token, the note links
+
+  The to-dos themselves stay untouched.
+- **In the code:** Settings → Trilium sync, the Edge Function `trilium-sync`, the sync's shared code and tests, database tests 20–23, and the sync's browser test.
+- **Kept:**
+  - `supabase/functions/_shared/repeatRule.js`, which the app uses for repeating tasks
+  - the local Trilium in Docker and its CI job, which now tests the widget package; the job is renamed "Trilium widget package (real Trilium in Docker)"
+- **Not reversible:** going back to v4.0 would need a new ETAPI token in Settings. Notes the sync created in Trilium stay there; the owner can delete that tree by hand.
+
+**Commands run:**
+```bash
+git rm -r src/features/trilium supabase/functions/trilium-sync supabase/tests/database/2[0-3]_trilium*.test.sql e2e/trilium.spec.js supabase/functions/_shared/trilium*.js
+npm run db:reset && npx supabase test db     # 258 checks (the old sync checks are gone)
+npm run lint && npx vitest run               # 372 tests
+npm run build && node scripts/check-separation.mjs
+docker start trilium-test && node scripts/trilium-local.mjs && npm run test:trilium
+npx playwright test --trace off              # whole suite
+```
+
+**Files changed:**
+- `supabase/migrations/20261212110000_v4_1_retire_trilium_sync.sql` – created: removes the sync from the database.
+- `supabase/tests/database/24_trilium_widgets.test.sql` – modified: 5 checks that the sync is gone (tables, schedule, triggers).
+- `src/features/trilium/` (11 files), `supabase/functions/trilium-sync/index.ts`, `supabase/functions/_shared/trilium*.js` (18 files), `supabase/tests/database/20–23_trilium*.test.sql`, `e2e/trilium.spec.js` – deleted.
+- `src/App.jsx`, `src/features/settings/SettingsView.jsx` – modified: no Trilium sync section.
+- `src/shared/data/tables.js`, `src/features/about/databaseTables.js` – modified: `trilium_connection` gone.
+- `supabase/config.toml` – modified: `[functions.trilium-sync]` gone.
+- `.github/workflows/ci.yml`, `vitest.trilium.config.js`, `scripts/trilium-local.mjs` – modified: the Trilium job tests the widget package.
+- `src/features/todos/repeat.js`, `supabase/functions/_shared/repeatRule.js` – modified: comments.
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** Settings has only "Trilium widgets". At the release the owner also deletes the Edge Function in both Supabase projects (`npx supabase functions delete trilium-sync`).
+**Issues & fixes:** The deletions were first committed together with an unrelated test fix (they had been staged earlier); both commits were redone before pushing, so each holds only its own change.
+**Commit:** `docs: build log Step 56 (v4.1 part 4)`
