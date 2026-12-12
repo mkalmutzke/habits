@@ -8,8 +8,9 @@ import { NavigationRoute, registerRoute } from 'workbox-routing'
 
 precacheAndRoute(self.__WB_MANIFEST)
 cleanupOutdatedCaches()
-// every page address opens the app (it routes itself with #/…)
-registerRoute(new NavigationRoute(createHandlerBoundToURL('/index.html')))
+// every page address opens the app (it routes itself with #/…) – except the
+// Trilium pages (v4.1), which are their own entry page and never the app
+registerRoute(new NavigationRoute(createHandlerBoundToURL('/index.html'), { denylist: [/^\/embed\.html/] }))
 
 // "Update available → reload" from the app
 self.addEventListener('message', (event) => {

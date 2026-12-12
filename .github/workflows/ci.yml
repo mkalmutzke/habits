@@ -30,6 +30,8 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      # v4.1: the app's built files hold no code of the Trilium pages
+      - run: npm run check:separation
       # Fails on known high or critical vulnerabilities in installed packages.
       - run: npm audit --audit-level=high
 
