@@ -130,3 +130,48 @@ test.describe('To-Do page in a wide Trilium note', () => {
     await expect.poll(async () => (await restAs(user, 'todo_tasks?select=completed_at')).body).toEqual([{ completed_at: null }])
   })
 })
+
+test('Shopping page: Enter adds and keeps the field, a pasted list, tick, clear ticked, undo', async ({ page }) => {
+  const user = await createUser('embed-shopping')
+  await setSwitch(user, true)
+  await openSignedIn(page, user, '/embed.html?page=shopping')
+  await expect(page.getByRole('heading', { name: 'Shopping' })).toBeVisible()
+  const field = page.getByLabel('New item')
+
+  await field.fill('Oat milk')
+  await field.press('Enter')
+  await field.fill('Coffee')
+  await field.press('Enter')
+  await expect(field).toBeFocused()
+  await expect(field).toHaveValue('')
+
+  // a pasted list: one item per line, blank lines left out
+  await field.focus()
+  await page.evaluate(() => {
+    const data = new DataTransfer()
+    data.setData('text/plain', 'Apples\n\n  Bread  \r\nButter\n')
+    document.activeElement.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }))
+  })
+  await expect(page.getByText('3 items added')).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'to buy' })).toHaveText('5 to buy')
+  await expect.poll(async () => (await restAs(user, 'shopping_items?select=title&order=position')).body.map((row) => row.title))
+    .toEqual(['Oat milk', 'Coffee', 'Apples', 'Bread', 'Butter'])
+  await shot(page, 'embed-shopping')
+  const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  expect(axe.violations.map((violation) => `${violation.id}: ${violation.nodes.length}`)).toEqual([])
+
+  // tick, clear ticked, undo
+  await page.getByRole('button', { name: 'Coffee' }).click()
+  await expect(page.getByRole('button', { name: 'Coffee' })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Clear ticked' }).click()
+  await expect(page.getByRole('button', { name: 'Coffee' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByRole('button', { name: 'Coffee' })).toBeVisible()
+  await expect.poll(async () => (await restAs(user, 'shopping_items?select=title')).body.length).toBe(5)
+
+  // double click renames
+  await page.getByRole('button', { name: 'Bread' }).dblclick()
+  await page.getByLabel('Rename Bread').fill('Rye bread')
+  await page.getByLabel('Rename Bread').press('Enter')
+  await expect(page.getByRole('button', { name: 'Rye bread' })).toBeVisible()
+})
