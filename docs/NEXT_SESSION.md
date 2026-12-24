@@ -13,7 +13,8 @@
 - **CodeQL** scans only PRs into `main` (so it first runs on the release PR): text from outside is turned into plain text with a character scanner, not with regex replacements (Steps 40–41).
 - **Owner's decisions (Step 15):** breaks don't count as streak days; monthly break limit settable; other users invite-only; briefs for others and Google sign-in skipped for now.
 - **Brief tasks** (owner's Claude account, Zurich time, instructions in [`docs/briefs/`](briefs/README.md)): world news daily 07:37, Canada jobs daily 07:41, IBKR Tue–Sat 07:45.
-- The IBKR token and the Garmin key expire around 28 Oct 2027 – renew them in **both** Supabase projects.
+- **Open, owner – IBKR token expired (Dec 2026):** `ibkr-sync` answers 500 ("1012 – Token has expired", Step 64). Create a new token at IBKR with the longest lifetime (1 year) and enter it as `IBKR_FLEX_TOKEN` in **both** Supabase projects; note the new expiry date here.
+- The Garmin key expires around 28 Oct 2027 – renew it in **both** Supabase projects.
 
 ## Open, owner's choice
 
@@ -21,7 +22,7 @@
 |---|---|
 | Old address `todo.mkalmutzke.com` | It points to `185.181.104.242`, not Vercel – check at INWX; redirect it to habits.mkalmutzke.com for a while, then remove it (also the old redirect URL in Supabase and the old domain in Resend) |
 | Branch protection for `main` | Done: a ruleset requires five checks. Keep yourself on its bypass list for emergencies |
-| Calendar reminder for the keys | about 21 Oct 2027 |
+| Calendar reminder for the keys | Garmin: about 21 Oct 2027. IBKR: a week before the new token's expiry date |
 
 ## Working agreements
 

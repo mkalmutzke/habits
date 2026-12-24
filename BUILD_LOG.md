@@ -1874,3 +1874,26 @@ npx playwright test --trace off   # the whole suite, all four parts
 **Result:** Settings → About shows "Version 4.2.0". Live after the release steps above.
 **Issues & fixes:** None.
 **Commit:** `chore: version 4.2.0`
+
+### Step 64 – Why the IBKR sync fails (investigation, no code change)
+**Date:** 2026-12-24 12:00
+**Request:** Owner: the Edge Function for the IBKR sync fails with error code 500 – investigate and give a solution path.
+**Why:** The function answers 500 for every kind of problem; the real reason is in its log line. Both projects (production and habits-test) log the same on 24 Dec at 05:30 and 07:30 UTC: `Flex SendRequest: Fail 1012 – Token has expired.` So IBKR refuses our access token (the password-like code the function sends). The code, the scheduler and the database work. The last stored report is from Fri 18 Dec (fetched 19 Dec); nothing has arrived since. We had noted an expiry in October 2027; that was wrong. IBKR lets you choose the lifetime (6 hours to 1 year) when creating a token.
+
+**Commands run (all read-only, through the Supabase connector):**
+```sql
+-- logs of both projects
+select timestamp, source, event_message, log_attributes from logs where event_message ilike '%ibkr%' and source in ('function_logs','function_edge_logs') order by timestamp desc limit 20
+-- production database: dates of the stored snapshots, last HTTP answers, scheduler runs
+select as_of, fetched_at from public.portfolio_snapshots order by as_of desc limit 40
+select status_code, error_msg, content, created from net._http_response where status_code >= 500
+select j.jobname, r.status, r.start_time from cron.job_run_details r join cron.job j using (jobid) where j.jobname like 'ibkr%'
+```
+
+**Files changed:**
+- `BUILD_LOG.md` – modified: this entry.
+- `docs/NEXT_SESSION.md` – modified: the wrong expiry date of the IBKR token corrected, the renewal added as an open point.
+
+**Result:** Cause found. Still failing until the owner creates a new token at IBKR and enters it as `IBKR_FLEX_TOKEN` in both Supabase projects.
+**Issues & fixes:** The logs of 22 and 23 Dec returned no entries, so the exact time of the expiry is not proven – only that it lies after 19 Dec 05:30 UTC.
+**Commit:** `docs: log the IBKR sync investigation`
