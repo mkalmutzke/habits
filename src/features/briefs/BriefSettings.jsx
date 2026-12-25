@@ -1,7 +1,6 @@
 import { useOnline } from '../../shared/data/hooks.js'
-import SettingsSection from '../settings/SettingsSection.jsx'
 import BriefCard from './BriefCard.jsx'
-import { BRIEFS, isOn } from './briefs.js'
+import { BRIEFS } from './briefs.js'
 
 // Settings → Daily briefs (v3.6, owner): one switch per brief. Off hides its
 // icon everywhere, and its morning run stops at once (brief-ingest answers
@@ -12,10 +11,9 @@ import { BRIEFS, isOn } from './briefs.js'
 function BriefSettings({ settings, update }) {
   const online = useOnline()
   const kinds = Object.keys(BRIEFS)
-  const onCount = kinds.filter((kind) => isOn(settings, kind)).length
 
   return (
-    <SettingsSection id="briefs" title="Daily briefs" summary={`${onCount} of ${kinds.length} on`}>
+    <>
       <div className="settings-card">
         {kinds.map((kind) => (
           <BriefCard key={kind} kind={kind} settings={settings} update={update} disabled={!online} />
@@ -25,7 +23,7 @@ function BriefSettings({ settings, update }) {
         Each brief is written every morning by a Claude scheduled task on your Claude plan and is ready at 08:00. Changes here apply from the next morning; the
         run times are set in the scheduled tasks.
       </p>
-    </SettingsSection>
+    </>
   )
 }
 

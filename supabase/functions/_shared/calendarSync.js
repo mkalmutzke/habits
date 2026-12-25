@@ -51,8 +51,9 @@ export function toRows(events) {
 // What the user reads in Settings when a calendar couldn't be read.
 export function syncErrorText(error) {
   const message = error instanceof Error ? error.message : String(error)
-  if (/^HTTP (401|403)/.test(message)) return 'The calendar refused access – the address may have been reset. Paste the new one.'
-  if (/^HTTP 404/.test(message)) return 'No calendar at this address – check it, or paste the new one.'
+  const refused = message.match(/^HTTP (401|403)/)
+  if (refused) return `The calendar refused access (HTTP ${refused[1]}) – the address may have been reset. Paste the new one.`
+  if (/^HTTP 404/.test(message)) return 'No calendar at this address (HTTP 404) – check it, or paste the new one.'
   if (/^HTTP \d+/.test(message)) return `The calendar's server answered with an error (${message}). It is tried again in 15 minutes.`
   if (/not an iCal file/.test(message)) return 'The address doesn’t give an iCal calendar – use the “secret address in iCal format”.'
   if (/too large/.test(message)) return 'The calendar is too large to read (over 3 MB).'

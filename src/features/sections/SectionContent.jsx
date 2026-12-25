@@ -6,11 +6,21 @@ import HabitSection from '../habits/HabitSection.jsx'
 import PortfolioSection from '../portfolio/PortfolioSection.jsx'
 import ShoppingList from '../shopping/ShoppingList.jsx'
 import TodoSection from '../whatsup/TodoSection.jsx'
+import { SectionNoticeContext } from '../../shared/ui/sectionNotice.js'
 
 // One section by its id (see sections.js) – as a card on its page or, with
 // `onClose`, as the window behind its header icon (v4.3). `data` holds what
 // the app has loaded.
-function SectionContent({ id, data, onClose = null }) {
+// v4.3: `data.notices[id]` – its data doesn't come in; the card says so.
+function SectionContent(props) {
+  return (
+    <SectionNoticeContext.Provider value={props.data.notices?.[props.id] ?? null}>
+      <Section {...props} />
+    </SectionNoticeContext.Provider>
+  )
+}
+
+function Section({ id, data, onClose = null }) {
   const { today, settings, reminderText } = data
   switch (id) {
     case 'ibkr':

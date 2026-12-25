@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import { createUser, openSettingsSection, openSignedIn } from './helpers.js'
+import { createUser, hasTwoPanes, openSettingsSection, openSignedIn } from './helpers.js'
 
 // Test plan v3 TS-W: the shell – "What's up?", the gear, and a header that
 // never moves when switching tabs (design v3 §2.1).
@@ -22,7 +22,7 @@ test('TS-W1/W2/W3 start page is “What’s up?” with a gear and no message of
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
   // the architecture overview now lives in Settings, as a page (TS-S6, S7)
   await openSettingsSection(page, 'About')
-  await expect(page.getByText('Version 4.2.0')).toBeVisible()
+  await expect(page.locator('.settings-page').getByText('Version 4.3.0')).toBeVisible()
   await page.getByRole('link', { name: /How it’s built/ }).click()
   await expect(page).toHaveURL(/#\/settings\/about$/)
   await expect(page.getByRole('heading', { level: 1, name: 'How it’s built' })).toBeVisible()
@@ -30,7 +30,9 @@ test('TS-W1/W2/W3 start page is “What’s up?” with a gear and no message of
   await expect(page.locator('.db-name', { hasText: 'habit_reminders' })).toBeVisible()
   const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
   expect(axe.violations.map((violation) => `${violation.id}: ${violation.nodes.length}`)).toEqual([])
-  await page.getByRole('link', { name: 'Settings' }).click()
+  // back, one page at a time
+  await page.getByRole('link', { name: 'About' }).click()
+  if (!hasTwoPanes(page)) await page.getByRole('link', { name: 'Settings', exact: true }).click()
   await page.getByRole('link', { name: 'What’s up?' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'What’s up?' })).toBeVisible()
   // old address still works

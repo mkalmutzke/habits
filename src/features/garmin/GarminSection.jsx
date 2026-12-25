@@ -7,7 +7,7 @@ import { GarminBody } from './GarminWindow.jsx'
 import { headerSummary, summarize, viewDays } from './garmin.js'
 import './garmin.css'
 
-// v3.8 (owner): Garmin as a card on What's up? (Settings → Modules →
+// v3.8 (owner): Garmin as a card on What's up? (Settings → Sections and order →
 // Garmin: Section) – the same content as the Garmin window, folded at every
 // app start like the other cards; Refresh sits in the card's header.
 function GarminSection({ garmin, today }) {

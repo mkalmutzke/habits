@@ -1,7 +1,6 @@
 import { version } from '../../../package.json'
 import { useOnline } from '../../shared/data/hooks.js'
 import { useNow } from '../../shared/hooks/useNow.js'
-import SettingsSection from '../settings/SettingsSection.jsx'
 import SwitchRow from '../settings/SwitchRow.jsx'
 import { FOLDER_TITLE, joinTitles, lastUsedText, NOTE_TITLES, PACKAGE_NAME, PACKAGE_URL, SOURCE_URL, TRILIUM_HOST } from './triliumWidgets.js'
 import './triliumWidgets.css'
@@ -16,7 +15,7 @@ function TriliumWidgetsSettings({ settings, update }) {
   const pages = joinTitles(NOTE_TITLES)
 
   return (
-    <SettingsSection id="trilium-widgets" title="Trilium widgets" summary={on ? 'On' : 'Off'}>
+    <>
       <div className="settings-card">
         <SwitchRow
           label="Use the Trilium widgets"
@@ -64,7 +63,7 @@ function TriliumWidgetsSettings({ settings, update }) {
           <p className="settings-hint widgets-off">While this is off, the Trilium pages of the app show only “switched off” and load nothing.</p>
         )}
       </div>
-    </SettingsSection>
+    </>
   )
 }
 

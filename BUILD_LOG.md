@@ -1965,3 +1965,98 @@ npx playwright test --trace off   # the whole suite, in parallel parts
 **Result:** On What's up? or Dawn, tap "Arrange sections", drag a line by its six dots, tap Done.
 **Issues & fixes:** None.
 **Commit:** `feat: drag the sections into an own order`
+
+### Step 67 – A new Settings: one row per topic, one page per topic
+**Date:** 2026-12-25 20:49
+**Request:** Owner: "Rebuild the settings section. It needs to be more usable with a better UI/UX" – third part of v4.3, built after the approved design.
+**Why:** Settings was one long page with 11 folded cards: you had to know which card holds what, and open several. Now the first page shows every topic as a row with its state ("3 of 3 on", "“Work” can’t be read"), in four groups, with a search field. Each topic opens on its own page. Decisions:
+- **Own addresses** (`#/settings/calendars` …), so a text like "see Settings → Calendars" opens the right page straight away. The old address `#/settings` and "How it's built" (`#/settings/about`) still work.
+- **Two panes on a computer:** from 900 px width the list stays on the left and the page opens next to it. It is the same content, only arranged differently.
+- **Groups and breaks of habits are now one page, "Habits";** "Modules" is now "Sections and order", because that is what you do there.
+- **Calendars and Servers always have a row,** also when they are switched off – before, they disappeared and you could not prepare them.
+- **The search is a small list of words per topic** in one file, no new package.
+
+**Commands run:**
+```bash
+git mv src/features/settings/ModuleSettings.jsx src/features/settings/SectionSettings.jsx
+git mv src/features/settings/ModuleSettings.test.jsx src/features/settings/SectionSettings.test.jsx
+git rm src/features/settings/SettingsSection.jsx
+npm run lint && npm test && npm run build
+npx playwright test --trace off   # the whole suite, in parallel parts
+```
+
+**Files changed:**
+- `src/features/settings/settingsPages.js` (+ test) – created: the topics, their groups, the search and the state line of each row.
+- `src/features/settings/SettingsMenu.jsx` (+ test) – created: the start page. `SettingsView.jsx` – rewritten: start page, topic page, or both next to each other.
+- `src/features/settings/TodoSettings.jsx`, `AboutSettings.jsx`, `src/features/account/AccountSettings.jsx` – created: parts that were inside the old long page, content unchanged.
+- `src/features/settings/ModuleSettings.jsx` – renamed to `SectionSettings.jsx`; `SettingsSection.jsx` (the folding card) – deleted, no longer needed.
+- `src/shared/hooks/useWideScreen.js` – created: tells whether there is room for two panes.
+- The settings of reminders, briefs, calendars, servers, Trilium widgets, habit groups and breaks – modified: no folding card around them any more.
+- `src/App.jsx`, `src/shared/ui/Icon.jsx`, `settings.css`, `sections.css`, and the links in the calendar card, server window, reminder fields, "Show or hide sections" and "How it's built" – modified. `README.md` and `src/embed/stats/StatsPage.jsx` – modified: the new name.
+- `e2e/settings.spec.js` – created; `e2e/helpers.js`, `e2e/a11y.spec.js` and the other tests that open Settings – modified for the new pages.
+
+**Result:** Tap the gear: search or pick a topic, "‹ Settings" brings you back. On a computer the list stays on the left.
+**Issues & fixes:** In the list of sections each row first had its own box inside the card – now they are lines in one card.
+**Commit:** `feat: new Settings with search and a page per topic`
+
+### Step 68 – The app says when something is broken
+**Date:** 2026-12-25 21:10
+**Request:** Owner: "Integrate an error log notifier. Whenever a section, a supabase edge function, a calendar sync, a server sync, etc. is not responding or having error status codes, I want to get notified in the app" – fourth part of v4.3, built after the approved design.
+**Why:** Until now a failing sync was only visible in the Supabase dashboard; in the app the numbers simply got old. Now a warning triangle appears in the header while something is broken, a message pops up when it breaks while the app is open, and a window explains it in plain words with buttons to fix it. Decisions:
+- **The database keeps the list** (`sync_issues`), not the app: things also break while the app is closed. One row per problem, from the first failure until it works again; repeats only raise the number of tries. Rows older than 30 days are deleted.
+- **Three sources:** (1) the sync functions report "worked" or "failed" themselves; (2) a check every 5 minutes reads the answers of the scheduled jobs – this catches a function that crashes, times out or doesn't answer at all – and looks for silent servers and missing briefs; (3) the app itself notices when the server doesn't answer, live updates are off, or the 5-minute check has stopped.
+- **The app can only read the list and mark a problem as seen.** Everything else is written by the server.
+- **The app asks "are you there?" only after something failed to load,** then every 30 seconds until the server answers. While all is well there is no extra traffic. Until it is back the app behaves as if offline: saved copy, no changes.
+- **"Got it" only removes the number.** The triangle stays until the problem is really gone.
+- **In the app only,** no push or email (as approved).
+
+**Commands run:**
+```bash
+npx supabase migration up --local        # local database only
+npx supabase stop --no-backup && npm run db:start   # so the changed functions are served
+npm run lint && npm test && npm run build
+npx playwright test --trace off          # the whole suite, in parallel parts
+npm run db:reset                         # local test database, then all database tests
+```
+
+**Files changed:**
+- `supabase/migrations/20261226120000_v4_3_sync_issues.sql` – created: the tables `sync_issues` and `sync_runs`, who may read them, and the 5-minute check. The five sync jobs are re-created so that the check can read their answers.
+- `supabase/tests/database/26_sync_issues.test.sql` – created: 28 checks.
+- `supabase/functions/_shared/syncReport.js` (+ test), `syncReport.ts` – created: turn an error into a short code and report it. `garmin-sync`, `ibkr-sync`, `calendar-sync` – modified: they report each run. `_shared/calendarSync.js` – modified: its texts now contain the HTTP code.
+- `src/features/issues/` – created: the texts (`issues.js` + test), `useIssues.js`, `useIssueActions.js`, the window, its cards, the "Can’t reach the app’s server" box and the page Settings → Status and errors.
+- `src/shared/data/reachability.js` (+ test), `store.js` – created: is the server there? `realtime.js`, `tables.js` – modified: the state of the live updates, the two new tables, and one layer of retries instead of two.
+- `src/shared/ui/SectionNotice.jsx`, `.css`, `sectionNotice.js` – created: the line on a card whose data doesn't come in. `CollapsibleSection.jsx`, `ToolButton.jsx`, `Icon.jsx`, `SectionContent.jsx`, `GarminWindow.jsx`, `CalendarSection.jsx`, `App.jsx`, the Settings list and `databaseTables.js` – modified to show it.
+- `e2e/issues.spec.js` – created: a broken calendar and an unreachable server, from the pop-up to the recovery. `e2e/a11y.spec.js`, `e2e/settings.spec.js` and unit tests – extended.
+
+**Result:** To see it: Settings → Calendars → add a calendar with a wrong address. Triangle, message and window appear; delete or switch off the calendar and they are gone. The list of all connections is under Settings → Status and errors.
+**Issues & fixes:** (1) The app noticed an unreachable server only after half a minute: the Supabase library secretly retries each request three times, and the app's data layer did the same on top. The library's retries are now off for loading. (2) The server box was partly covered by the page header; it now sits below it. (3) Found while reading the change again: when a connection breaks, the error text names the full web address, and IBKR's address contains the access token. Addresses are now removed before anything is stored (`errorLine`, with a test), and `_shared/flexClient.ts` no longer passes such a text on at all.
+**Commit:** `feat: error notifier with a log of everything that broke`
+
+### Step 69 – Version 4.3.0 and the release steps
+**Date:** 2026-12-25 21:30
+**Request:** Owner: "changes looking good. Please go ahead and do the implementation." – finish the version.
+**Why:** v4.3 is complete: sections as card, icon or hidden (Step 64), own order by dragging (Step 66), the new Settings (Step 67) and the error notifier (Step 68). The version shows in Settings → About.
+
+**Release steps:**
+1. **Database (needs the owner's OK):** three migrations, on habits-test first, then production: `20261226100000_v4_3_sections.sql`, `20261226110000_v4_3_section_order.sql`, `20261226120000_v4_3_sync_issues.sql`. They only add things. The third one also re-creates the five scheduled sync jobs under the same names and times.
+2. **Functions (needs the owner's OK):** deploy `calendar-sync`, `garmin-sync` and `ibkr-sync` again, after the database – they report into the new tables.
+3. **Merge** the release PR `release/v4.3` → `main` (Vercel publishes it). Last, because the app expects the new tables.
+4. **Try it:** Settings → Status and errors – within half an hour Calendars, Garmin and Reminders show "Last worked …"; IBKR after its next morning run.
+5. **Tag:** `git tag v4.3.0 && git push origin v4.3.0`.
+
+**Commands run:**
+```bash
+sed -i 's/4.2.0/4.3.0/' package.json   # the same in the two version lines of package-lock.json and in the two tests
+npm run lint && npm test && npm run build
+npx playwright test --trace off   # the whole suite, in parallel parts
+```
+
+**Files changed:**
+- `package.json`, `package-lock.json` – modified: version 4.3.0.
+- `src/features/about/AboutPage.test.jsx`, `e2e/shell.spec.js` – modified: expect 4.3.0.
+- `docs/NEXT_SESSION.md` – modified: where we stopped, for the next session.
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** Settings → About shows "Version 4.3.0". Live after the release steps above.
+**Issues & fixes:** None.
+**Commit:** `chore: version 4.3.0`

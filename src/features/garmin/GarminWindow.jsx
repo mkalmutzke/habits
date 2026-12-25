@@ -2,6 +2,7 @@ import { useOnline } from '../../shared/data/hooks.js'
 import { useSectionOpen } from '../../shared/hooks/useSectionOpen.js'
 import Icon from '../../shared/ui/Icon.jsx'
 import Modal from '../../shared/ui/Modal.jsx'
+import SectionNotice from '../../shared/ui/SectionNotice.jsx'
 import { useToast } from '../../shared/ui/toast.js'
 import ActivityTable from './ActivityTable.jsx'
 import {
@@ -52,6 +53,7 @@ function GarminWindow({ garmin, today, onClose }) {
         </button>
       }
     >
+      <SectionNotice />
       {hasData ? (
         <GarminBody days={days} activities={activities} week={week} showMonth={showMonth} setShowMonth={setShowMonth} today={today} />
       ) : (

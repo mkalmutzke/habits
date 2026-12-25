@@ -48,7 +48,7 @@ function HabitReminderFields({ reminder, pushOnThisDevice }) {
           </div>
           {channels.includes('push') && !pushOnThisDevice && (
             <p className="settings-hint">
-              Push reaches the devices where it’s switched on in <a href="#/settings">Settings</a>.
+              Push reaches the devices where it’s switched on in <a href="#/settings/reminders">Settings</a>.
             </p>
           )}
         </>

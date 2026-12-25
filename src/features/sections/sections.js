@@ -1,4 +1,4 @@
-// Which sections the app shows, and how (Settings → Modules).
+// Which sections the app shows, and how (Settings → Sections and order).
 // Plain helpers, no React. v3.8 (owner): Garmin off / icon / section.
 // v4.3 (owner): the same choice for IBKR, Habits, Calendar, Shopping and
 // ToDo's. The defaults are what the app showed before.

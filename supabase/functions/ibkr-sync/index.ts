@@ -5,6 +5,7 @@
 import { db } from '../_shared/admin.ts'
 import { expectedTradingDay, parseDailyStatement, parsePerformanceStatement } from '../_shared/flex.js'
 import { fetchStatement } from '../_shared/flexClient.ts'
+import { reportSync } from '../_shared/syncReport.ts'
 
 const json = (body: Record<string, unknown>, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -32,16 +33,18 @@ Deno.serve(async (req) => {
     // The retry run has nothing to do once the expected trading day is stored.
     const expected = expectedTradingDay(new Date().toISOString().slice(0, 10))
     const [latest] = await db.select('portfolio_snapshots', 'select=as_of&order=as_of.desc&limit=1')
-    if (latest && latest.as_of >= expected) return json({ skipped: `already stored ${latest.as_of}` })
+    if (latest && latest.as_of >= expected) return json({ reported: await reportSync('ibkr'), skipped: `already stored ${latest.as_of}` })
 
     const { snapshot, positions } = parseDailyStatement(await fetchStatement(flexToken, dailyQuery))
     const performance = performanceQuery ? parsePerformanceStatement(await fetchStatement(flexToken, performanceQuery)) : {}
     await db.rpc('store_portfolio_snapshot', { snapshot: { ...snapshot, ...performance }, positions })
     console.log(`ibkr-sync: stored ${snapshot.as_of} with ${positions.length} positions`)
-    return json({ stored: snapshot.as_of, positions: positions.length })
+    const reported = await reportSync('ibkr')
+    return json({ reported, stored: snapshot.as_of, positions: positions.length })
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     console.error(`ibkr-sync: ${message}`)
-    return json({ error: message }, 500)
+    const reported = await reportSync('ibkr', error)
+    return json({ reported, error: message }, 500)
   }
 })

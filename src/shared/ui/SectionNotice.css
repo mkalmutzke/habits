@@ -1,0 +1,65 @@
+/* v4.3: something is broken – the dot and the line that opens the details. */
+.notice-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ink-faint);
+}
+
+.notice-dot.tone-ok {
+  background: var(--success);
+}
+
+.notice-dot.tone-warn {
+  background: var(--gold);
+}
+
+.notice-dot.tone-down {
+  background: var(--coral);
+}
+
+.notice-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--gold) 40%, var(--line));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--gold) 8%, var(--surface));
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.notice-line:hover {
+  border-color: var(--gold);
+}
+
+.notice-line:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+
+.notice-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.notice-more {
+  color: var(--gold);
+}
+
+.notice-line svg {
+  flex: none;
+  color: var(--ink-soft);
+}
+
+.card-section-body > .notice-line {
+  margin-bottom: 12px;
+}

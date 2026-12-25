@@ -10,17 +10,10 @@ function open(settings, update = vi.fn()) {
   return update
 }
 
-// the section remembers "open" for the visit, also between tests
-async function unfold(user) {
-  const header = screen.getByRole('button', { name: /^Trilium widgets/ })
-  if (header.getAttribute('aria-expanded') === 'false') await user.click(header)
-}
-
 describe('Settings → Trilium widgets', () => {
   it('off: only the switch and what it means, no guide', async () => {
     const user = userEvent.setup()
     const update = open({})
-    await unfold(user)
     expect(screen.getByText(/While this is off, the Trilium pages of the app show only “switched off” and load nothing\./)).toBeVisible()
     expect(screen.queryByRole('link', { name: /habits-trilium-widgets\.zip/ })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Use the Trilium widgets' }))
@@ -30,7 +23,6 @@ describe('Settings → Trilium widgets', () => {
   it('on: status, the four steps, the download and the allowed address', async () => {
     const user = userEvent.setup()
     const update = open({ trilium_widgets: true })
-    await unfold(user)
     expect(screen.getByRole('status')).toHaveTextContent('Not used from Trilium yet')
     expect(screen.getAllByRole('listitem')).toHaveLength(4)
     const link = screen.getByRole('link', { name: 'Download habits-trilium-widgets.zip' })

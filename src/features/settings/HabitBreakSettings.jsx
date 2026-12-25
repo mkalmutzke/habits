@@ -1,11 +1,10 @@
 import { useOnline } from '../../shared/data/hooks.js'
 import { MAX_BREAKS_IN_A_ROW } from '../habits/streak.js'
-import SettingsSection from './SettingsSection.jsx'
 
 // How many breaks may be picked in the list (per habit and month).
 const LIMITS = [1, 2, 3, 4, 5, 6, 8, 10]
 
-// v3.8 (owner): Settings → Habit breaks. A second tap on a done day marks it
+// v3.8 (owner): Settings → Habits, breaks. A second tap on a done day marks it
 // as a break: the streak stays but doesn't grow, and three breaks in a row end
 // it. Optional: a limit of breaks per habit and calendar month – no limit to
 // start with (owner). Once a habit has used its breaks, a second tap clears
@@ -15,7 +14,8 @@ function HabitBreakSettings({ settings, update }) {
   const limit = settings.habit_break_limit ?? null
 
   return (
-    <SettingsSection id="habit-breaks" title="Habit breaks" summary={limit == null ? 'no limit' : `${limit} per month`}>
+    <section className="settings-section" aria-label="Breaks">
+      <h2 className="section-label">Breaks</h2>
       <div className="settings-card">
         <div className="settings-row">
           <label className="settings-row-text" htmlFor="habit-break-limit">
@@ -41,7 +41,7 @@ function HabitBreakSettings({ settings, update }) {
           </select>
         </div>
       </div>
-    </SettingsSection>
+    </section>
   )
 }
 

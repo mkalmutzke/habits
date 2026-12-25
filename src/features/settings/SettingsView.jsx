@@ -1,145 +1,112 @@
-import { useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
-import { useOnline } from '../../shared/data/hooks.js'
-import { supabase } from '../../shared/data/supabaseClient.js'
-import BackLink from '../../shared/ui/BackLink.jsx'
-import ConfirmDelete from '../../shared/ui/ConfirmDelete.jsx'
-import Icon from '../../shared/ui/Icon.jsx'
-import ChangeEmail from '../account/ChangeEmail.jsx'
-import { signOut } from '../account/useSession.js'
 import { version } from '../../../package.json'
-import '../about/about.css'
-import { disablePush } from '../notifications/pushDevice.js'
+import { useNow } from '../../shared/hooks/useNow.js'
+import { useWideScreen } from '../../shared/hooks/useWideScreen.js'
+import BackLink from '../../shared/ui/BackLink.jsx'
+import AccountSettings from '../account/AccountSettings.jsx'
 import BriefSettings from '../briefs/BriefSettings.jsx'
-import HabitBreakSettings from './HabitBreakSettings.jsx'
 import CalendarSettings from '../calendar/CalendarSettings.jsx'
-import TriliumWidgetsSettings from '../triliumWidgets/TriliumWidgetsSettings.jsx'
+import { problemCount } from '../issues/issues.js'
+import StatusSettings from '../issues/StatusSettings.jsx'
+import NotificationSettings from '../notifications/NotificationSettings.jsx'
 import ServerSettings from '../servers/ServerSettings.jsx'
-import ModuleSettings from './ModuleSettings.jsx'
-import { sectionDisplay, serverShown } from '../sections/sections.js'
+import TriliumWidgetsSettings from '../triliumWidgets/TriliumWidgetsSettings.jsx'
+import AboutSettings from './AboutSettings.jsx'
+import HabitBreakSettings from './HabitBreakSettings.jsx'
 import HabitGroupSettings from './HabitGroupSettings.jsx'
-import SettingsSection from './SettingsSection.jsx'
-import SwitchRow from './SwitchRow.jsx'
+import SectionSettings from './SectionSettings.jsx'
+import SettingsMenu from './SettingsMenu.jsx'
+import { SETTINGS_PAGES, settingsPage, settingsStates } from './settingsPages.js'
+import TodoSettings from './TodoSettings.jsx'
 import './settings.css'
 
-// Settings (mockup 6): reminders (passed in as children), to-dos, about, and
-// account and data. v3.6: every section is a foldable card, folded at app
-// start, and habit groups are managed here.
-function SettingsView({ user, settings, update, habits, servers, calendars, children }) {
-  const queryClient = useQueryClient()
-  const online = useOnline()
-  const [busy, setBusy] = useState(null)
-  const [error, setError] = useState(null)
+// What each page shows (texts and order: settingsPages.js).
+const CONTENT = {
+  sections: ({ settings, update }) => <SectionSettings settings={settings} update={update} />,
+  habits: ({ habits, settings, update }) => (
+    <>
+      <HabitGroupSettings habits={habits} settings={settings} update={update} />
+      <HabitBreakSettings settings={settings} update={update} />
+    </>
+  ),
+  todos: ({ settings, update }) => <TodoSettings settings={settings} update={update} />,
+  briefs: ({ settings, update }) => <BriefSettings settings={settings} update={update} />,
+  reminders: ({ user, settings, update, pushOnThisDevice }) => (
+    <NotificationSettings user={user} settings={settings} update={update} pushOnThisDevice={pushOnThisDevice} />
+  ),
+  status: ({ issues, lastOk }) => <StatusSettings issues={issues} lastOk={lastOk} />,
+  calendars: ({ calendars }) => <CalendarSettings calendars={calendars} />,
+  servers: ({ servers }) => <ServerSettings servers={servers} />,
+  trilium: ({ settings, update }) => <TriliumWidgetsSettings settings={settings} update={update} />,
+  account: ({ user }) => <AccountSettings user={user} />,
+  info: () => <AboutSettings />,
+}
 
-  // Signing out also removes this device's read-only copy.
-  async function handleSignOut() {
-    setBusy('sign-out')
-    try {
-      // this device stops receiving this account's reminders
-      await disablePush().catch(() => {})
-      await signOut()
-    } finally {
-      // the sign-in screen then removes this device's saved copy
-      queryClient.clear()
-    }
+// Settings (v4.3, owner: "more usable"): a start page with one row per topic,
+// and a page per topic. On a computer both are next to each other. `page` is
+// the topic from the address (#/settings/<page>); `data` is what the pages
+// need: user, settings, update, habits, servers, calendars, pushOnThisDevice, issues, lastOk.
+function SettingsView({ page, data, onShowIssues }) {
+  const wide = useWideScreen()
+  const now = useNow()
+  const current = settingsPage(page) ?? (wide ? 'sections' : null)
+  const states = settingsStates({
+    settings: data.settings,
+    habitGroups: data.habits.groups,
+    calendars: data.calendars.sources,
+    servers: data.servers.servers,
+    latestReports: data.servers.latest,
+    pushOnThisDevice: data.pushOnThisDevice,
+    email: data.user.email,
+    version,
+    now,
+    problems: data.issues.open.length,
+  })
+  // "2 problems: Garmin, Calendar “Work”"
+  const { open } = data.issues
+  const problem = open.length > 0 ? { text: `${problemCount(open.length)}: ${open.map((item) => item.name).join(', ')}`, onOpen: onShowIssues } : null
+
+  if (wide) {
+    return (
+      <div className="settings is-wide">
+        <BackLink href="#/today">What’s up?</BackLink>
+        <h1 className="page-title">Settings</h1>
+        <div className="settings-panes">
+          <SettingsMenu states={states} current={current} problem={problem} />
+          <Page key={current} id={current} data={data} Title="h2" />
+        </div>
+      </div>
+    )
   }
-
-  async function handleDeleteAccount() {
-    setBusy('delete')
-    setError(null)
-    const { error: rpcError } = await supabase.rpc('delete_my_account')
-    if (rpcError) {
-      setError('Couldn’t delete the account – please try again.')
-      setBusy(null)
-      return
-    }
-    queryClient.clear()
-    await signOut()
+  if (current) {
+    return (
+      <div className="settings">
+        <BackLink href="#/settings">Settings</BackLink>
+        <Page key={current} id={current} data={data} Title="h1" />
+      </div>
+    )
   }
-
   return (
     <div className="settings">
       <BackLink href="#/today">What’s up?</BackLink>
       <h1 className="page-title">Settings</h1>
-
-      {children}
-
-      <ModuleSettings settings={settings} update={update} />
-      {servers && serverShown(settings) && <ServerSettings servers={servers} />}
-      {calendars && sectionDisplay(settings, 'calendar') !== 'off' && <CalendarSettings calendars={calendars} />}
-
-      {habits && <HabitGroupSettings habits={habits} settings={settings} update={update} />}
-      <HabitBreakSettings settings={settings} update={update} />
-      <BriefSettings settings={settings} update={update} />
-      <SettingsSection id="todos" title="To-dos">
-        <div className="settings-card">
-          <SwitchRow
-            label="Show deleted tasks"
-            hint="Greyed out under “Deleted”, with Restore. Removed for good after 10 days."
-            on={settings.show_deleted_tasks}
-            onToggle={() => update({ show_deleted_tasks: !settings.show_deleted_tasks })}
-            disabled={!online}
-          />
-        </div>
-      </SettingsSection>
-      <TriliumWidgetsSettings settings={settings} update={update} />
-
-      <SettingsSection id="about" title="About" summary={`v${version}`}>
-        <a className="settings-link" href="#/settings/about">
-          <span className="settings-link-text">
-            <span>How it’s built</span>
-            <span className="settings-hint">Architecture, database, reminders, security, tests</span>
-          </span>
-          <Icon name="chevronRight" size={16} outline />
-        </a>
-        <p className="settings-hint">Version {version}</p>
-      </SettingsSection>
-
-      <SettingsSection id="account" title="Account and data">
-        <div className="settings-card padded">
-          <p className="signed-in">
-            <span className="status-dot" aria-hidden="true" />
-            Signed in as <strong>{user.email}</strong>
-          </p>
-          <ChangeEmail currentEmail={user.email} />
-          <p className="settings-hint">
-            You stay signed in on this device until you sign out. Habits and to-dos are saved in the
-            cloud and update live on all your devices; without a connection you can still look at
-            them.
-          </p>
-          <div className="settings-actions">
-            <button
-              type="button"
-              className="button-ghost"
-              onClick={handleSignOut}
-              disabled={busy !== null}
-              aria-busy={busy === 'sign-out'}
-            >
-              {busy === 'sign-out' && <span className="spinner" aria-hidden="true" />}
-              Sign out
-            </button>
-          </div>
-        </div>
-
-        <div className="settings-card padded">
-          <ConfirmDelete
-            label="Delete my account"
-            question="Delete your account with all habits, to-dos and settings? This can’t be undone."
-            keepLabel="Keep my account"
-            confirmLabel="Delete everything"
-            onConfirm={handleDeleteAccount}
-            disabled={!online}
-            confirmDisabled={busy !== null || !online}
-            busy={busy === 'delete'}
-          />
-          {error && (
-            <p className="form-error" role="alert">
-              {error}
-            </p>
-          )}
-        </div>
-      </SettingsSection>
+      <SettingsMenu states={states} problem={problem} />
     </div>
+  )
+}
+
+function Page({ id, data, Title }) {
+  const { name, intro } = SETTINGS_PAGES[id]
+  const Content = CONTENT[id]
+  return (
+    <section className="settings-page" aria-labelledby="settings-page-title">
+      <header>
+        <Title id="settings-page-title" className="page-title">
+          {name}
+        </Title>
+        <p className="settings-intro">{intro}</p>
+      </header>
+      <Content {...data} />
+    </section>
   )
 }
 

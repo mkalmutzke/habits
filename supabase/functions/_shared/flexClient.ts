@@ -13,7 +13,10 @@ const WAIT_MS = 3000
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 async function get(url: string): Promise<string> {
-  const response = await fetch(url, { headers: HEADERS })
+  // the browser-style error text would name the whole URL
+  const response = await fetch(url, { headers: HEADERS }).catch(() => {
+    throw new Error('Flex: no answer')
+  })
   const text = await response.text()
   if (!response.ok) throw new Error(`Flex: HTTP ${response.status}`)
   return text

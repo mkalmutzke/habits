@@ -86,9 +86,9 @@ test('v3.8 breaks: a break today counts in “x of y”; the monthly limit in Se
   await todayButton(page, 'Gym').click()
   await expect(page.getByText('0 of 1 today')).toBeVisible()
 
-  // Settings → Habit breaks: 1 per month
+  // Settings → Habits: 1 per month
   await page.goto('/#/settings')
-  await openSettingsSection(page, 'Habit breaks')
+  await openSettingsSection(page, 'Habits')
   await page.getByLabel(/Breaks per habit and month/).selectOption('1')
   await expect.poll(async () => (await restAs(user, 'user_settings?select=habit_break_limit')).body[0]?.habit_break_limit).toBe(1)
 

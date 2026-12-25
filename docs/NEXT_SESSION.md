@@ -1,17 +1,18 @@
 # Next session – handoff
 
-*Written 7 December 2026 after Step 43 (session handoff). Details: [`BUILD_LOG.md`](../BUILD_LOG.md).*
+*Written 25 December 2026 after Step 69 (v4.3.0 built, not live yet). Details: [`BUILD_LOG.md`](../BUILD_LOG.md).*
 
 ## Where we stopped
 
-- **v4.0.0 is live** (Steps 33–42, PRs #22–#29, release PR #27 merged into `main` on 7 Dec): **two-way sync of the to-dos with Trilium** (notes.mkalmutzke.com). Tree: level 1 groups, 2 lists, 3 tasks, 4 steps; ticked-off tasks sit in a "✓ Done" note per list and leave Trilium after 7 days. Rules: the later change wins, an edit beats a delete, a run that would delete more than 20 items waits for "Delete them and sync" in Settings. Runs every 5 minutes and within a minute after a change in the app (cron job `trilium-sync`, Edge Function `trilium-sync`). Code: `supabase/functions/_shared/trilium*.js`; tests also against a real Trilium in Docker (`npm run test:trilium`, CI job "Trilium sync").
-- **Open, owner (v4.0):** create an ETAPI token in Trilium and set up Settings → Trilium sync (server, token, root note, switch on, Sync now); test both directions; tag `git tag v4.0.0 && git push origin v4.0.0`; link the CLI back to `habits-test`. Emergency stop: `select cron.unschedule('trilium-sync');`. Not testable from the cloud container: the live Edge Function → Trilium connection – if a run fails, Settings shows the error; check the `trilium-sync` logs in the Supabase dashboard.
-- **Not yet in `main`:** the build-log entries for Steps 42–43 on branch `claude/nifty-knuth-q6izpr` – they go in with the next PR.
-- **Old open PRs:** #21 (dependabot, 12 minor/patch updates – check CI, then merge or close) and #12 (old v3.7 handoff, outdated – recommend closing).
-- **Earlier versions:** v3.9.0 (configurable daily briefs, calendars on Dawn), v3.8.0 (habit breaks, month view, Modules, server health, shopping list). Still open from then: copy `docs/briefs/jobs.md`, `world.md`, `ibkr.md` into the three scheduled tasks; tag `v3.8.0` / `v3.9.0` if not pushed; add the Google calendar under Settings → Calendars.
-- **Next topics, in the recommended order:** 1) use v4.0 for a few days and fix what the live sync shows; 2) per-user connections for IBKR/Garmin + invite screen (owner: invite-only) – the biggest step, with a security review. Later: Google sign-in for calendars, netcup API check, alerts on server status changes.
+- **Built, waiting for the release: v4.3.0** on `release/v4.3` – sections as card, icon or hidden (Step 64), own order by dragging (Step 66), new Settings (Step 67), error notifier (Step 68), version (Step 69). PRs: #48 and #49 merged, #50 = step 3; steps 4 and 5 follow from the same working branch, one PR each. Check the open PRs first.
+- **Release (needs the owner's OK), in this order:** three migrations `20261226…` on habits-test, then production → deploy `calendar-sync`, `garmin-sync`, `ibkr-sync` → merge `release/v4.3` into `main`. Full list: Step 69.
+- **Not testable from the cloud container:** the 5-minute check with real Garmin and IBKR answers. After the release look at Settings → Status and errors; if something is wrong, stop the check with `select cron.unschedule('check-syncs');`.
+- **Live now:** v4.2.0 (Trilium pages, habit pictures). The two-way Trilium sync of v4.0 was removed in v4.1.
+- **Old open PRs:** #46 (dependabot, vite) is covered by Step 65 – close after the release; #47 (dependabot, 16 minor updates) – check CI, then merge or close; #12 (old v3.7 handoff) – recommend closing.
+- **Tags not pushed yet:** `v4.1.0`, `v4.2.0`, then `v4.3.0`.
+- **Next topic:** per-user connections for IBKR/Garmin + invite screen (owner: invite-only) – the biggest step, with a security review.
 - **CodeQL** scans only PRs into `main` (so it first runs on the release PR): text from outside is turned into plain text with a character scanner, not with regex replacements (Steps 40–41).
-- **Owner's decisions (Step 15):** breaks don't count as streak days; monthly break limit settable; other users invite-only; briefs for others and Google sign-in skipped for now.
+- **Owner's decisions:** breaks don't count as streak days; monthly break limit settable; other users invite-only; errors are shown in the app only, no push or email (Step 68).
 - **Brief tasks** (owner's Claude account, Zurich time, instructions in [`docs/briefs/`](briefs/README.md)): world news daily 07:37, Canada jobs daily 07:41, IBKR Tue–Sat 07:45.
 - The IBKR token and the Garmin key expire around 28 Oct 2027 – renew them in **both** Supabase projects.
 

@@ -1,6 +1,8 @@
-import { useId } from 'react'
+import { useContext, useId } from 'react'
 import Icon from './Icon.jsx'
 import Modal from './Modal.jsx'
+import SectionNotice from './SectionNotice.jsx'
+import { SectionNoticeContext } from './sectionNotice.js'
 import './CollapsibleSection.css'
 
 // A foldable card (design v3.3 §3.1): the whole header bar – title, summary
@@ -14,12 +16,17 @@ import './CollapsibleSection.css'
 function CollapsibleSection({ state, title, summary, actions, alwaysOpen = false, className = '', onClose = null, children }) {
   const [open, setOpen] = state
   const id = useId()
+  // v4.3: its data doesn't come in
+  const notice = useContext(SectionNoticeContext)
   const isOpen = open || alwaysOpen
 
   if (onClose) {
     return (
       <Modal open wide className={`section-window ${className}`.trim()} onClose={onClose} title={title} subtitle={summary} headerActions={actions}>
-        <div className="card-section-body section-window-body">{children}</div>
+        <div className="card-section-body section-window-body">
+          <SectionNotice />
+          {children}
+        </div>
       </Modal>
     )
   }
@@ -39,6 +46,7 @@ function CollapsibleSection({ state, title, summary, actions, alwaysOpen = false
             <span id={`${id}-title`} className="card-section-title">
               {title}
             </span>
+            {notice && <span className={`notice-dot tone-${notice.tone}`} role="img" aria-label="has a problem" />}
             {summary && <span className="card-section-summary">{summary}</span>}
             {!alwaysOpen && (
               <Icon name="chevronDown" className="section-chevron" />
@@ -50,6 +58,7 @@ function CollapsibleSection({ state, title, summary, actions, alwaysOpen = false
 
       {isOpen && (
         <div id={`${id}-body`} className="card-section-body">
+          <SectionNotice />
           {children}
         </div>
       )}

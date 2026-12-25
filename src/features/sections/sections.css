@@ -100,6 +100,25 @@
   box-shadow: var(--shadow-card-hover);
 }
 
+/* In Settings the lines sit in one card, like every other list there. */
+.settings-card .section-list {
+  gap: 0;
+}
+
+.settings-card .section-line {
+  border-radius: 0;
+  border-color: transparent;
+}
+
+.settings-card .section-line + .section-line {
+  border-top-color: var(--line-soft);
+}
+
+.settings-card .section-line.is-lifted {
+  border-color: var(--amber);
+  border-radius: 14px;
+}
+
 .section-line-icon {
   flex: none;
   width: 20px;

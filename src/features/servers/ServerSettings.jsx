@@ -3,7 +3,6 @@ import { useOnline } from '../../shared/data/hooks.js'
 import ConfirmDelete from '../../shared/ui/ConfirmDelete.jsx'
 import { cleanText } from '../../shared/utils/text.js'
 import { NameField } from '../settings/HabitGroupSettings.jsx'
-import SettingsSection from '../settings/SettingsSection.jsx'
 import InstallSteps from './InstallSteps.jsx'
 import './servers.css'
 
@@ -57,7 +56,7 @@ function ServerSettings({ servers: model }) {
   }
 
   return (
-    <SettingsSection id="servers" title="Servers" summary={`${servers.length} ${servers.length === 1 ? 'server' : 'servers'}`}>
+    <>
       <div className="settings-card">
         {servers.map((server) => (
           <div key={server.id} className="server-settings-row">
@@ -129,7 +128,7 @@ function ServerSettings({ servers: model }) {
         )}
       </div>
       <p className="settings-hint">Works with any Linux server with systemd. The agent reports every 5 minutes; without a report for 15 minutes a server shows as down.</p>
-    </SettingsSection>
+    </>
   )
 }
 

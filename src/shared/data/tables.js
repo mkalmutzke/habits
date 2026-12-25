@@ -30,6 +30,9 @@ export const TABLES = {
   // v3.9: the user's calendars; their events are written by the server only (calendar-sync)
   calendar_sources: { key: ['id'], order: ['created_at'] },
   calendar_events: { key: ['id'], order: ['source_id'] },
+  // v4.3: the error notifier – written by the server only; the app reads them and sets seen_at
+  sync_issues: { key: ['id'], order: ['started_at'] },
+  sync_runs: { key: ['service'], order: ['service'] },
 }
 
 // The Data API returns at most 1000 rows per request, so bigger tables
@@ -46,7 +49,9 @@ export async function fetchTable(table) {
     for (const column of TABLES[table].key) {
       if (!order.includes(column)) query = query.order(column, { ascending: true })
     }
-    const { data, error } = await query.range(from, from + PAGE_SIZE - 1)
+    // v4.3: no hidden retries of the library – TanStack Query already tries again,
+    // and both together would notice an outage only after half a minute
+    const { data, error } = await query.range(from, from + PAGE_SIZE - 1).retry(false)
     if (error) throw error
     rows.push(...data)
     if (data.length < PAGE_SIZE) return rows
