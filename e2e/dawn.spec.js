@@ -48,7 +48,7 @@ test('TS-G1 v3.6: Garmin opens from the header on every main page – no card on
   await shot(page, 'week-garmin')
   const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
   expect(axe.violations).toEqual([])
-  await window.getByRole('button', { name: 'Close' }).click()
+  await window.getByRole('button', { name: 'Close', exact: true }).click()
   await expect(window).toHaveCount(0)
 
   // the same icon on the other main pages, but not on inner pages (owner)

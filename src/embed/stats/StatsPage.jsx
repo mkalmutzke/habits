@@ -5,7 +5,7 @@ import { useGarmin } from '../../features/garmin/useGarmin.js'
 import { ServerList } from '../../features/servers/ServerWindow.jsx'
 import '../../features/servers/servers.css'
 import { useServers } from '../../features/servers/useServers.js'
-import { garminDisplay, serverShown } from '../../features/settings/modules.js'
+import { sectionDisplay, serverShown } from '../../features/sections/sections.js'
 import { useSettings } from '../../features/settings/useSettings.js'
 import { useOnline } from '../../shared/data/hooks.js'
 import { useNow } from '../../shared/hooks/useNow.js'
@@ -17,7 +17,7 @@ import SwitchedOff from '../SwitchedOff.jsx'
 import './statsPage.css'
 
 const PARTS = {
-  garmin: { title: 'Garmin', where: 'Settings → Modules → Garmin', on: (settings) => garminDisplay(settings) !== 'off', Panel: GarminPanel },
+  garmin: { title: 'Garmin', where: 'Settings → Modules → Garmin', on: (settings) => sectionDisplay(settings, 'garmin') !== 'off', Panel: GarminPanel },
   servers: { title: 'Servers', where: 'Settings → Modules → Server health', on: serverShown, Panel: ServersPanel },
 }
 

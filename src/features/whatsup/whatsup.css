@@ -1,11 +1,5 @@
 /* What's up? (design v3 §2): the habit section and the ToDo's section. */
 
-.whatsup-page {
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
-}
-
 /* ---- ToDo's (design v3 §2.3; v3.3: a foldable card) ------------------ */
 .todo-section .card-section-body {
   display: flex;

@@ -75,7 +75,7 @@ test('v3.8 server health: switch on, add a server, the agent reports, the icon a
   await expect(icon).toBeVisible({ timeout: 10_000 })
   await icon.click()
   const window = page.getByRole('dialog', { name: 'Servers' })
-  await expect(window.getByRole('status')).toContainText('Disk at 81 % – above your 80 % limit')
+  await expect(window.getByRole('status').first()).toContainText('Disk at 81 % – above your 80 % limit')
   await expect(window.getByText('3.1 / 8.0 GB')).toBeVisible()
   await expect(window.getByText('7 of 7 containers running')).toBeVisible()
   await expect(window.getByText('12 updates pending · restart needed')).toBeVisible()

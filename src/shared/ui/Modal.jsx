@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react'
+import { addDialog } from './topDialog.js'
 import './Modal.css'
 
 // A modal built on the browser's native <dialog>: it dims the page, keeps
@@ -21,6 +22,9 @@ function Modal({ open, onClose, title, subtitle, headerActions, initialFocusRef,
       dialog.close()
     }
   }, [open, initialFocusRef])
+
+  // v4.3: messages show inside the window on top (TopLayer)
+  useEffect(() => (open ? addDialog(dialogRef.current) : undefined), [open])
 
   function handleDialogClick(event) {
     if (event.target === dialogRef.current) onClose()

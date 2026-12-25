@@ -296,7 +296,7 @@ test('v4.2 a habit gets a picture: shrunk to WebP, in the owner’s folder, remo
   // full screen and back
   await dialog.getByRole('button', { name: 'Show the picture of Walk the dog full screen' }).click()
   await expect(page.getByRole('dialog', { name: 'Walk the dog' })).toBeVisible()
-  await page.getByRole('dialog', { name: 'Walk the dog' }).getByRole('button', { name: 'Close' }).click()
+  await page.getByRole('dialog', { name: 'Walk the dog' }).getByRole('button', { name: 'Close', exact: true }).click()
 
   // a second picture replaces the first; the old file is deleted
   await dialog.getByLabel('Choose a picture').setInputFiles({ name: 'dog2.png', mimeType: 'image/png', buffer: PNG })

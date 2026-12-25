@@ -77,7 +77,12 @@ export function RenameField({ item, onDone }) {
         value={value}
         onChange={(event) => setValue(event.target.value)}
         onBlur={() => onDone(cleanTitle(value))}
-        onKeyDown={(event) => event.key === 'Escape' && onDone(null)}
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape') return
+          // only this field closes, not the window around it (v4.3)
+          event.preventDefault()
+          onDone(null)
+        }}
         aria-label={`Rename ${item.title}`}
         maxLength={200}
         enterKeyHint="done"

@@ -104,3 +104,9 @@
     transform: translateY(-6px);
   }
 }
+
+/* v4.3: the same content as a window (a section shown as a header icon) */
+.modal .section-window-body {
+  padding: 0;
+  animation: none;
+}

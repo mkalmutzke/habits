@@ -1,9 +1,9 @@
--- Modules (v3.8): show or hide IBKR and Garmin – defaults and allowed values.
+-- Sections (v3.8 modules; v4.3: off / icon / section for all) – defaults and allowed values.
 begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(5);
+select plan(10);
 
 insert into auth.users (id, email, aud, role)
 values ('11111111-1111-1111-1111-111111111111', 'a@test.local', 'authenticated', 'authenticated');
@@ -17,7 +17,13 @@ select is((select garmin_display from public.user_settings), 'icon', 'Garmin sho
 update public.user_settings set garmin_display = 'section', ibkr_display = 'off';
 select is((select garmin_display || ' ' || ibkr_display from public.user_settings), 'section off', 'the user can change both');
 select throws_ok($$ update public.user_settings set garmin_display = 'popup' $$, '23514', null, 'unknown Garmin choices are refused');
-select throws_ok($$ update public.user_settings set ibkr_display = 'icon' $$, '23514', null, 'IBKR has no icon form');
+-- v4.3: every section has the same three choices
+select is((select habits_display || ' ' || shopping_display || ' ' || todos_display from public.user_settings), 'section section section', 'Habits, Shopping and ToDo''s show as cards to start with');
+select lives_ok($$ update public.user_settings set ibkr_display = 'icon', calendar_display = 'icon', habits_display = 'icon', shopping_display = 'icon', todos_display = 'off' $$, 'every section can be an icon or off');
+select throws_ok($$ update public.user_settings set ibkr_display = 'popup' $$, '23514', null, 'unknown IBKR choices are refused');
+select throws_ok($$ update public.user_settings set calendar_display = 'popup' $$, '23514', null, 'unknown Calendar choices are refused');
+select throws_ok($$ update public.user_settings set habits_display = 'popup' $$, '23514', null, 'unknown Habits choices are refused');
+select throws_ok($$ update public.user_settings set todos_display = null $$, '23502', null, 'a choice can''t be empty');
 
 select * from finish();
 rollback;

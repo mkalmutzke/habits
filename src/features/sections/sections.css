@@ -1,0 +1,62 @@
+/* The pages made of sections (What's up?, Dawn) and the header's More list. */
+
+.sections-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.sections-empty {
+  padding: 32px 16px;
+  text-align: center;
+}
+
+.more-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.more-list li + li {
+  border-top: 1px solid var(--line-soft);
+}
+
+.more-list button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 4px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.more-list button:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: -2px;
+}
+
+.more-list svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.more-list .more-status {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+}
