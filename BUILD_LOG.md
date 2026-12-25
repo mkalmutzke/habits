@@ -2031,3 +2031,32 @@ npm run db:reset                         # local test database, then all databas
 **Result:** To see it: Settings → Calendars → add a calendar with a wrong address. Triangle, message and window appear; delete or switch off the calendar and they are gone. The list of all connections is under Settings → Status and errors.
 **Issues & fixes:** (1) The app noticed an unreachable server only after half a minute: the Supabase library secretly retries each request three times, and the app's data layer did the same on top. The library's retries are now off for loading. (2) The server box was partly covered by the page header; it now sits below it. (3) Found while reading the change again: when a connection breaks, the error text names the full web address, and IBKR's address contains the access token. Addresses are now removed before anything is stored (`errorLine`, with a test), and `_shared/flexClient.ts` no longer passes such a text on at all.
 **Commit:** `feat: error notifier with a log of everything that broke`
+
+### Step 69 – Version 4.3.0 and the release steps
+**Date:** 2026-12-25 21:30
+**Request:** Owner: "changes looking good. Please go ahead and do the implementation." – finish the version.
+**Why:** v4.3 is complete: sections as card, icon or hidden (Step 64), own order by dragging (Step 66), the new Settings (Step 67) and the error notifier (Step 68). The version shows in Settings → About.
+
+**Release steps:**
+1. **Database (needs the owner's OK):** three migrations, on habits-test first, then production: `20261226100000_v4_3_sections.sql`, `20261226110000_v4_3_section_order.sql`, `20261226120000_v4_3_sync_issues.sql`. They only add things. The third one also re-creates the five scheduled sync jobs under the same names and times.
+2. **Functions (needs the owner's OK):** deploy `calendar-sync`, `garmin-sync` and `ibkr-sync` again, after the database – they report into the new tables.
+3. **Merge** the release PR `release/v4.3` → `main` (Vercel publishes it). Last, because the app expects the new tables.
+4. **Try it:** Settings → Status and errors – within half an hour Calendars, Garmin and Reminders show "Last worked …"; IBKR after its next morning run.
+5. **Tag:** `git tag v4.3.0 && git push origin v4.3.0`.
+
+**Commands run:**
+```bash
+sed -i 's/4.2.0/4.3.0/' package.json   # the same in the two version lines of package-lock.json and in the two tests
+npm run lint && npm test && npm run build
+npx playwright test --trace off   # the whole suite, in parallel parts
+```
+
+**Files changed:**
+- `package.json`, `package-lock.json` – modified: version 4.3.0.
+- `src/features/about/AboutPage.test.jsx`, `e2e/shell.spec.js` – modified: expect 4.3.0.
+- `docs/NEXT_SESSION.md` – modified: where we stopped, for the next session.
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** Settings → About shows "Version 4.3.0". Live after the release steps above.
+**Issues & fixes:** None.
+**Commit:** `chore: version 4.3.0`
