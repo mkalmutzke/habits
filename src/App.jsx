@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import AppHeader from './AppHeader.jsx'
 import SignInScreen from './features/account/SignInScreen.jsx'
 import { useSession } from './features/account/useSession.js'
@@ -15,10 +15,15 @@ import ServerWindow from './features/servers/ServerWindow.jsx'
 import { serverStatus, worstTone } from './features/servers/serverStatus.js'
 import { useServers } from './features/servers/useServers.js'
 import { useCalendars } from './features/calendar/useCalendars.js'
+import IssuesWindow from './features/issues/IssuesWindow.jsx'
+import ServerDownBox from './features/issues/ServerDownBox.jsx'
+import { problemCount } from './features/issues/issues.js'
+import { useIssues } from './features/issues/useIssues.js'
+import { lastWorked, useIssueActions } from './features/issues/useIssueActions.js'
 import HeaderTools from './features/sections/HeaderTools.jsx'
 import SectionContent from './features/sections/SectionContent.jsx'
 import SectionsPage from './features/sections/SectionsPage.jsx'
-import { iconSections, SECTIONS, sectionDisplay, serverShown } from './features/sections/sections.js'
+import { HEADER_ROOM, iconSections, SECTIONS, sectionDisplay, serverShown } from './features/sections/sections.js'
 import SettingsView from './features/settings/SettingsView.jsx'
 import ListsView from './features/todos/ListsView.jsx'
 import ListView from './features/todos/ListView.jsx'
@@ -29,6 +34,7 @@ import { useTodos } from './features/todos/useTodos.js'
 import { useSettings, useTimeZoneSetting } from './features/settings/useSettings.js'
 import DataProvider from './shared/data/DataProvider.jsx'
 import { useOnline, useTable } from './shared/data/hooks.js'
+import { useWatchServer } from './shared/data/reachability.js'
 import { isConfigured } from './shared/data/supabaseClient.js'
 import { useRoute } from './shared/hooks/useRoute.js'
 import { useNow } from './shared/hooks/useNow.js'
@@ -89,6 +95,16 @@ function SignedInApp({ user }) {
     inappOn: settings.inapp_on,
   })
 
+  // v4.3: the error notifier – a triangle in the header while something is
+  // broken, a message when it breaks, the window behind both
+  useWatchServer()
+  const [showIssues, setShowIssues] = useState(false)
+  const openIssues = useCallback(() => setShowIssues(true), [])
+  const issueContext = useMemo(() => ({ settings, calendars: calendars.sources, servers: servers.servers }), [settings, calendars.sources, servers.servers])
+  const issues = useIssues({ context: issueContext, online, onShow: openIssues })
+  const retryIssue = useIssueActions({ calendars, garmin })
+  const notices = Object.fromEntries(issues.open.filter((item) => item.section).map((item) => [item.section, { text: item.notice, tone: item.tone, onDetails: openIssues }]))
+
   // Each page starts at the top.
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -106,7 +122,7 @@ function SignedInApp({ user }) {
   const briefOnCard = sectionDisplay(settings, 'ibkr') === 'section'
   const tools = [
     ...(serverShown(settings) ? [{ id: 'server', icon: 'server', label: 'Servers', tone: serverTone === 'none' ? null : serverTone, status: SERVER_SPOKEN[serverTone] }] : []),
-    ...iconSections(settings).map((id) => ({ id: `section:${id}`, icon: SECTIONS[id].icon, label: SECTIONS[id].name })),
+    ...iconSections(settings).map((id) => ({ id: `section:${id}`, icon: SECTIONS[id].icon, label: SECTIONS[id].name, ...(notices[id] && { tone: notices[id].tone, status: 'has a problem' }) })),
     ...['ibkr', 'jobs', 'world'].filter((kind) => iconShown(settings, kind) && !(kind === 'ibkr' && briefOnCard)).map(briefTool),
   ]
   const [panelType, panelId] = (panel ?? '').split(':')
@@ -131,25 +147,36 @@ function SignedInApp({ user }) {
     pushOnThisDevice,
     reminderText: reminders.reminderText,
     briefButton: briefButton(),
+    notices,
   }
+
+  const serverDown = issues.down && <ServerDownBox onDetails={openIssues} />
 
   return (
     <main className="app">
-      {!online && (
+      {!isTab && serverDown}
+      {!online && !issues.down && (
         <p className="offline-banner" role="status">
           Offline – you can look at everything, changes need a connection.
         </p>
       )}
-
       {isTab ? (
         <>
           <AppHeader
             today={today}
             view={tabView}
             openTasks={todos.tasks.filter(isOpen).length}
-            tools={<HeaderTools tools={tools} onOpen={setPanel} />}
+            tools={
+              <>
+                {issues.open.length > 0 && (
+                  <ToolButton className="icon-button is-problem" icon="warning" label="Problems" status={problemCount(issues.open.length)} count={issues.unseen} onClick={openIssues} />
+                )}
+                <HeaderTools tools={tools} room={issues.open.length > 0 ? HEADER_ROOM - 1 : HEADER_ROOM} onOpen={setPanel} />
+              </>
+            }
             onDone={arranging ? () => setArranging(null) : null}
           />
+          {serverDown}
           {/* key: a new page fades in (it never moves – design v3 §2.1) */}
           <div key={tabView} id="view-panel" role="tabpanel" aria-labelledby={`tab-${tabView}`} className="view-panel">
             {tabView !== 'lists' && (
@@ -192,10 +219,25 @@ function SignedInApp({ user }) {
             </Suspense>
           )}
           {route.view === 'settings' && route.id !== 'about' && (
-            <SettingsView page={route.id} data={{ user, settings, update: updateSettings, habits, servers, calendars, pushOnThisDevice }} />
+            <SettingsView
+              page={route.id}
+              data={{
+                user,
+                settings,
+                update: updateSettings,
+                habits,
+                servers,
+                calendars,
+                pushOnThisDevice,
+                issues,
+                lastOk: lastWorked({ runs: issues.runs, servers: servers.servers, briefs: Object.values(briefs.byKind), calendars: calendars.sources }),
+              }}
+              onShowIssues={openIssues}
+            />
           )}
         </>
       )}
+      {showIssues && <IssuesWindow issues={issues} onRetry={retryIssue} onClose={() => setShowIssues(false)} />}
     </main>
   )
 }

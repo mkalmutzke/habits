@@ -190,6 +190,15 @@
   color: var(--ink-soft);
 }
 
+.settings-nav-row svg:first-child {
+  color: var(--amber);
+}
+
+.settings-problem {
+  padding: 12px 14px;
+  border-radius: 16px;
+}
+
 .settings-state {
   overflow: hidden;
   font-size: 0.85rem;

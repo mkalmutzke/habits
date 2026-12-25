@@ -5,6 +5,8 @@ import BackLink from '../../shared/ui/BackLink.jsx'
 import AccountSettings from '../account/AccountSettings.jsx'
 import BriefSettings from '../briefs/BriefSettings.jsx'
 import CalendarSettings from '../calendar/CalendarSettings.jsx'
+import { problemCount } from '../issues/issues.js'
+import StatusSettings from '../issues/StatusSettings.jsx'
 import NotificationSettings from '../notifications/NotificationSettings.jsx'
 import ServerSettings from '../servers/ServerSettings.jsx'
 import TriliumWidgetsSettings from '../triliumWidgets/TriliumWidgetsSettings.jsx'
@@ -31,6 +33,7 @@ const CONTENT = {
   reminders: ({ user, settings, update, pushOnThisDevice }) => (
     <NotificationSettings user={user} settings={settings} update={update} pushOnThisDevice={pushOnThisDevice} />
   ),
+  status: ({ issues, lastOk }) => <StatusSettings issues={issues} lastOk={lastOk} />,
   calendars: ({ calendars }) => <CalendarSettings calendars={calendars} />,
   servers: ({ servers }) => <ServerSettings servers={servers} />,
   trilium: ({ settings, update }) => <TriliumWidgetsSettings settings={settings} update={update} />,
@@ -41,8 +44,8 @@ const CONTENT = {
 // Settings (v4.3, owner: "more usable"): a start page with one row per topic,
 // and a page per topic. On a computer both are next to each other. `page` is
 // the topic from the address (#/settings/<page>); `data` is what the pages
-// need: user, settings, update, habits, servers, calendars, pushOnThisDevice.
-function SettingsView({ page, data }) {
+// need: user, settings, update, habits, servers, calendars, pushOnThisDevice, issues, lastOk.
+function SettingsView({ page, data, onShowIssues }) {
   const wide = useWideScreen()
   const now = useNow()
   const current = settingsPage(page) ?? (wide ? 'sections' : null)
@@ -56,7 +59,11 @@ function SettingsView({ page, data }) {
     email: data.user.email,
     version,
     now,
+    problems: data.issues.open.length,
   })
+  // "2 problems: Garmin, Calendar “Work”"
+  const { open } = data.issues
+  const problem = open.length > 0 ? { text: `${problemCount(open.length)}: ${open.map((item) => item.name).join(', ')}`, onOpen: onShowIssues } : null
 
   if (wide) {
     return (
@@ -64,7 +71,7 @@ function SettingsView({ page, data }) {
         <BackLink href="#/today">What’s up?</BackLink>
         <h1 className="page-title">Settings</h1>
         <div className="settings-panes">
-          <SettingsMenu states={states} current={current} />
+          <SettingsMenu states={states} current={current} problem={problem} />
           <Page key={current} id={current} data={data} Title="h2" />
         </div>
       </div>
@@ -82,7 +89,7 @@ function SettingsView({ page, data }) {
     <div className="settings">
       <BackLink href="#/today">What’s up?</BackLink>
       <h1 className="page-title">Settings</h1>
-      <SettingsMenu states={states} />
+      <SettingsMenu states={states} problem={problem} />
     </div>
   )
 }

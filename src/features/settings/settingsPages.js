@@ -1,4 +1,5 @@
 import { BRIEFS, isOn } from '../briefs/briefs.js'
+import { problemCount } from '../issues/issues.js'
 import { SECTIONS, sectionDisplay } from '../sections/sections.js'
 import { serverStatus, worstTone } from '../servers/serverStatus.js'
 
@@ -8,7 +9,7 @@ import { serverStatus, worstTone } from '../servers/serverStatus.js'
 // `words`: what else the search finds the topic by.
 export const SETTINGS_GROUPS = [
   { name: 'Your pages', pages: ['sections', 'habits', 'todos', 'briefs'] },
-  { name: 'Notifications', pages: ['reminders'] },
+  { name: 'Notifications', pages: ['reminders', 'status'] },
   { name: 'Connections', pages: ['calendars', 'servers', 'trilium'] },
   { name: 'App', pages: ['account', 'info'] },
 ]
@@ -19,6 +20,7 @@ export const SETTINGS_PAGES = {
   todos: { name: 'To-dos', icon: 'todos', intro: 'How your tasks are shown.', words: 'tasks lists deleted' },
   briefs: { name: 'Daily briefs', icon: 'newspaper', intro: 'Written every morning, ready at 08:00.', words: 'news jobs ibkr world countries topics' },
   reminders: { name: 'Reminders', icon: 'bell', intro: 'How and when the app reminds you.', words: 'push email quiet hours notifications pop-ups test' },
+  status: { name: 'Status and errors', icon: 'pulse', intro: 'Every connection of the app, and what went wrong lately.', words: 'errors log problems sync connections garmin ibkr' },
   calendars: { name: 'Calendars', icon: 'calendar', intro: 'Read every 15 minutes. Events are changed in the calendar app itself.', words: 'ical google icloud outlook address colour events' },
   servers: { name: 'Servers', icon: 'server', intro: 'Each server reports every 5 minutes.', words: 'agent health limits cpu disk memory token' },
   trilium: { name: 'Trilium widgets', icon: 'note', intro: 'Use the app’s pages inside your Trilium notes.', words: 'notes embed package download' },
@@ -50,7 +52,7 @@ function remindersState(settings, pushOnThisDevice) {
 }
 
 // The small line of every row: { text, problem }. `problem` colours it.
-export function settingsStates({ settings, habitGroups, calendars, servers, latestReports, pushOnThisDevice, email, version, now }) {
+export function settingsStates({ settings, habitGroups, calendars, servers, latestReports, pushOnThisDevice, email, version, now, problems }) {
   const shown = Object.keys(SECTIONS).filter((id) => sectionDisplay(settings, id) !== 'off').length
   const kinds = Object.keys(BRIEFS)
   const limit = settings.habit_break_limit
@@ -63,6 +65,7 @@ export function settingsStates({ settings, habitGroups, calendars, servers, late
     todos: plain(settings.show_deleted_tasks ? 'Deleted tasks shown' : 'Deleted tasks hidden'),
     briefs: plain(`${kinds.filter((kind) => isOn(settings, kind)).length} of ${kinds.length} on`),
     reminders: plain(remindersState(settings, pushOnThisDevice)),
+    status: problems > 0 ? { text: `${problemCount(problems)} now`, problem: true } : plain('Everything is working'),
     calendars: {
       text: calendars.length === 0 ? 'None yet' : `${count(calendars.length, 'calendar')}${failing.length ? ` · “${failing[0].name}” can’t be read` : ''}`,
       problem: failing.length > 0,

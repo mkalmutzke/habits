@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
+import { createStore } from './store.js'
 import { supabase } from './supabaseClient.js'
 import { TABLES } from './tables.js'
 import { refreshWhenIdle } from './refresh.js'
@@ -9,10 +10,23 @@ import { refreshWhenIdle } from './refresh.js'
 // owner may listen there (row level security on realtime.messages).
 // On a message the affected table is simply loaded again.
 //
-// status: 'connecting' | 'live' | 'off'
+// useLiveStatus() → { status: 'connecting' | 'live' | 'off', since } (v4.3: the
+// error notifier says so when it stays off)
+const live = createStore({ status: 'connecting', since: null })
+export const useLiveStatus = live.use
+
+function setStatus(status) {
+  if (live.get().status !== status) live.set({ status, since: new Date().toISOString() })
+}
+
+// A phone cuts the connection while the app is in the background; it comes back
+// by itself, so the time counts from when the app is visible again.
+function onVisible() {
+  if (document.visibilityState === 'visible' && live.get().status === 'off') live.set({ status: 'off', since: new Date().toISOString() })
+}
+
 export function useRealtime(userId) {
   const queryClient = useQueryClient()
-  const [status, setStatus] = useState('connecting')
 
   useEffect(() => {
     let channel
@@ -29,6 +43,8 @@ export function useRealtime(userId) {
         })
       }
       channel.subscribe((state) => {
+        // leaving on purpose (signing out) is no problem
+        if (cancelled) return
         if (state === 'SUBSCRIBED') {
           setStatus('live')
           // changes may have been missed while disconnected
@@ -40,11 +56,11 @@ export function useRealtime(userId) {
     }
 
     connect()
+    document.addEventListener('visibilitychange', onVisible)
     return () => {
       cancelled = true
+      document.removeEventListener('visibilitychange', onVisible)
       if (channel) supabase.removeChannel(channel)
     }
   }, [userId, queryClient])
-
-  return status
 }

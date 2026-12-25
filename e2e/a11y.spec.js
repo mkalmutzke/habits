@@ -17,6 +17,7 @@ const PAGES = [
   ['settings-reminders', 'Reminders', '/#/settings/reminders'],
   ['settings-calendars', 'Calendars', '/#/settings/calendars'],
   ['settings-servers', 'Servers', '/#/settings/servers'],
+  ['settings-status', 'Status and errors', '/#/settings/status'],
   ['settings-account', 'Account and data', '/#/settings/account'],
 ]
 

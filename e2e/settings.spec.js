@@ -9,7 +9,7 @@ test('v4.3 settings: search, open a page, back to the list', async ({ page }) =>
   await openSignedIn(page, await createUser('settings-menu'), '/#/settings')
   const menu = page.getByRole('navigation', { name: 'Settings' })
   await expect(menu.getByRole('link', { name: 'Sections and order 7 of 7 shown' })).toBeVisible()
-  await expect(menu.getByRole('link')).toHaveCount(10)
+  await expect(menu.getByRole('link')).toHaveCount(11)
   await page.waitForTimeout(400)
   await shot(page, 'settings-start')
 

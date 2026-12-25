@@ -85,7 +85,9 @@ const ICONS = {
   todos: <path d="M4 6.5L5.5 8 8 5M4 13l1.5 1.5L8 11.5M4 19.5L5.5 21 8 18M12 6.5h8M12 13h8M12 19.5h8" />,
   arrange: <path d="M8 4v16M8 4L5 7M8 4l3 3M16 20V4M16 20l-3-3M16 20l3-3" />,
   more: <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="2.6" />,
-  // v4.3: Settings rows
+  // v4.3: something is broken; Settings rows
+  warning: <path d="M12 3 2.5 20h19zM12 10v4.5M12 17.5v.01" />,
+  pulse: <path d="M3 12h4l3-7 4 14 3-7h4" />,
   grid: <path d="M4 4h16v6H4zM4 14h7v6H4zM15 14h5v6h-5z" />,
   bell: <path d="M6 10a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20.5h4" />,
   note: <path d="M5 3h10l4 4v14H5zM9 11h6M9 15h6" />,

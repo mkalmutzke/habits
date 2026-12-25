@@ -1998,3 +1998,36 @@ npx playwright test --trace off   # the whole suite, in parallel parts
 **Result:** Tap the gear: search or pick a topic, "‹ Settings" brings you back. On a computer the list stays on the left.
 **Issues & fixes:** In the list of sections each row first had its own box inside the card – now they are lines in one card.
 **Commit:** `feat: new Settings with search and a page per topic`
+
+### Step 68 – The app says when something is broken
+**Date:** 2026-12-25 21:10
+**Request:** Owner: "Integrate an error log notifier. Whenever a section, a supabase edge function, a calendar sync, a server sync, etc. is not responding or having error status codes, I want to get notified in the app" – fourth part of v4.3, built after the approved design.
+**Why:** Until now a failing sync was only visible in the Supabase dashboard; in the app the numbers simply got old. Now a warning triangle appears in the header while something is broken, a message pops up when it breaks while the app is open, and a window explains it in plain words with buttons to fix it. Decisions:
+- **The database keeps the list** (`sync_issues`), not the app: things also break while the app is closed. One row per problem, from the first failure until it works again; repeats only raise the number of tries. Rows older than 30 days are deleted.
+- **Three sources:** (1) the sync functions report "worked" or "failed" themselves; (2) a check every 5 minutes reads the answers of the scheduled jobs – this catches a function that crashes, times out or doesn't answer at all – and looks for silent servers and missing briefs; (3) the app itself notices when the server doesn't answer, live updates are off, or the 5-minute check has stopped.
+- **The app can only read the list and mark a problem as seen.** Everything else is written by the server.
+- **The app asks "are you there?" only after something failed to load,** then every 30 seconds until the server answers. While all is well there is no extra traffic. Until it is back the app behaves as if offline: saved copy, no changes.
+- **"Got it" only removes the number.** The triangle stays until the problem is really gone.
+- **In the app only,** no push or email (as approved).
+
+**Commands run:**
+```bash
+npx supabase migration up --local        # local database only
+npx supabase stop --no-backup && npm run db:start   # so the changed functions are served
+npm run lint && npm test && npm run build
+npx playwright test --trace off          # the whole suite, in parallel parts
+npm run db:reset                         # local test database, then all database tests
+```
+
+**Files changed:**
+- `supabase/migrations/20261226120000_v4_3_sync_issues.sql` – created: the tables `sync_issues` and `sync_runs`, who may read them, and the 5-minute check. The five sync jobs are re-created so that the check can read their answers.
+- `supabase/tests/database/26_sync_issues.test.sql` – created: 28 checks.
+- `supabase/functions/_shared/syncReport.js` (+ test), `syncReport.ts` – created: turn an error into a short code and report it. `garmin-sync`, `ibkr-sync`, `calendar-sync` – modified: they report each run. `_shared/calendarSync.js` – modified: its texts now contain the HTTP code.
+- `src/features/issues/` – created: the texts (`issues.js` + test), `useIssues.js`, `useIssueActions.js`, the window, its cards, the "Can’t reach the app’s server" box and the page Settings → Status and errors.
+- `src/shared/data/reachability.js` (+ test), `store.js` – created: is the server there? `realtime.js`, `tables.js` – modified: the state of the live updates, the two new tables, and one layer of retries instead of two.
+- `src/shared/ui/SectionNotice.jsx`, `.css`, `sectionNotice.js` – created: the line on a card whose data doesn't come in. `CollapsibleSection.jsx`, `ToolButton.jsx`, `Icon.jsx`, `SectionContent.jsx`, `GarminWindow.jsx`, `CalendarSection.jsx`, `App.jsx`, the Settings list and `databaseTables.js` – modified to show it.
+- `e2e/issues.spec.js` – created: a broken calendar and an unreachable server, from the pop-up to the recovery. `e2e/a11y.spec.js`, `e2e/settings.spec.js` and unit tests – extended.
+
+**Result:** To see it: Settings → Calendars → add a calendar with a wrong address. Triangle, message and window appear; delete or switch off the calendar and they are gone. The list of all connections is under Settings → Status and errors.
+**Issues & fixes:** (1) The app noticed an unreachable server only after half a minute: the Supabase library secretly retries each request three times, and the app's data layer did the same on top. The library's retries are now off for loading. (2) The server box was partly covered by the page header; it now sits below it. (3) Found while reading the change again: when a connection breaks, the error text names the full web address, and IBKR's address contains the access token. Addresses are now removed before anything is stored (`errorLine`, with a test), and `_shared/flexClient.ts` no longer passes such a text on at all.
+**Commit:** `feat: error notifier with a log of everything that broke`

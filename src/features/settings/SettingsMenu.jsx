@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import Icon from '../../shared/ui/Icon.jsx'
+import '../../shared/ui/SectionNotice.css'
 import { searchSettings, SETTINGS_PAGES } from './settingsPages.js'
 
 // The start page of Settings (v4.3, owner): a search field and one row per
 // topic with its state. `current`: the page open next to it (computer).
-function SettingsMenu({ states, current }) {
+// `problem`: { text, onOpen } while something is broken.
+function SettingsMenu({ states, current, problem = null }) {
   const [query, setQuery] = useState('')
   const groups = searchSettings(query)
 
@@ -14,6 +16,13 @@ function SettingsMenu({ states, current }) {
         <Icon name="search" size={18} outline />
         <input type="search" className="input" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find a setting" aria-label="Find a setting" />
       </label>
+      {problem && (
+        <button type="button" className="notice-line settings-problem" onClick={problem.onOpen}>
+          <span className="notice-dot tone-down" aria-hidden="true" />
+          <span className="notice-text">{problem.text}</span>
+          <Icon name="chevronRight" size={16} outline />
+        </button>
+      )}
       {groups.map((group) => (
         <section key={group.name} className="settings-section" aria-label={group.name}>
           <h2 className="section-label">{group.name}</h2>

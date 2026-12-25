@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import SettingsMenu from './SettingsMenu.jsx'
 import { SETTINGS_PAGES } from './settingsPages.js'
 
@@ -16,6 +16,13 @@ describe('SettingsMenu', () => {
     expect(habits).toHaveAttribute('href', '#/settings/habits')
     expect(habits).toHaveAttribute('aria-current', 'page')
     expect(screen.getByText('calendars state')).toHaveClass('is-problem')
+  })
+
+  it('says what is broken, on top', async () => {
+    const onOpen = vi.fn()
+    render(<SettingsMenu states={states} problem={{ text: '1 problem: Garmin', onOpen }} />)
+    await userEvent.click(screen.getByRole('button', { name: '1 problem: Garmin' }))
+    expect(onOpen).toHaveBeenCalled()
   })
 
   it('searches while typing', async () => {

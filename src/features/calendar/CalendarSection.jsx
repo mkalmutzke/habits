@@ -18,7 +18,6 @@ function CalendarSection({ calendars, today, onClose = null }) {
   const { sources, events, loading, refresh, refreshing } = calendars
   const days = agenda(events, sources, today)
   const todayCount = days[0].events.length
-  const failing = sources.filter((source) => source.enabled && source.last_error)
   const read = lastRead(sources)
   const nothing = days.every((day) => day.events.length === 0)
 
@@ -52,11 +51,6 @@ function CalendarSection({ calendars, today, onClose = null }) {
         </p>
       ) : (
         <>
-          {failing.length > 0 && (
-            <p className="calendar-warning" role="status">
-              {failing.map((source) => source.name).join(', ')} couldn’t be read – <a href="#/settings/calendars">see Settings → Calendars</a>.
-            </p>
-          )}
           {nothing ? (
             <p className="empty-note">Nothing planned for the next 7 days.</p>
           ) : (

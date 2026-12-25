@@ -4,7 +4,7 @@ import { DEFAULT_SETTINGS } from './useSettings.js'
 
 const now = new Date('2026-12-25T10:00:00Z')
 const states = (more = {}) =>
-  settingsStates({ settings: DEFAULT_SETTINGS, habitGroups: [], calendars: [], servers: [], latestReports: new Map(), pushOnThisDevice: false, email: 'me@example.com', version: '1.2.3', now, ...more })
+  settingsStates({ settings: DEFAULT_SETTINGS, habitGroups: [], calendars: [], servers: [], latestReports: new Map(), pushOnThisDevice: false, email: 'me@example.com', version: '1.2.3', now, problems: 0, ...more })
 const found = (query) => searchSettings(query).flatMap((group) => group.pages)
 
 describe('Settings pages (v4.3)', () => {
@@ -36,6 +36,7 @@ describe('settingsStates', () => {
       todos: 'Deleted tasks shown',
       calendars: 'None yet',
       servers: 'None yet',
+      status: 'Everything is working',
       trilium: 'Off',
       account: 'me@example.com',
       info: 'Version 1.2.3',
@@ -60,6 +61,10 @@ describe('settingsStates', () => {
     const work = { name: 'Work', enabled: true, last_error: 'Not found' }
     expect(states({ calendars: [work, { name: 'Home', enabled: true }] }).calendars).toEqual({ text: '2 calendars · “Work” can’t be read', problem: true })
     expect(states({ calendars: [{ ...work, enabled: false }] }).calendars).toEqual({ text: '1 calendar', problem: false })
+  })
+
+  it('counts what is broken', () => {
+    expect(states({ problems: 1 }).status).toEqual({ text: '1 problem now', problem: true })
   })
 
   it('marks a server without a report', () => {

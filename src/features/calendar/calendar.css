@@ -16,15 +16,6 @@
 .color-sky { --cal: #7fb2f0; }
 .color-rose { --cal: #f28cb1; }
 
-.calendar-warning {
-  margin: 0;
-  padding: 8px 12px;
-  border: 1px solid rgb(242 193 78 / 0.4);
-  border-radius: 12px;
-  font-size: 0.85rem;
-}
-
-.calendar-warning a,
 .calendar-section .empty-note a {
   color: var(--teal);
 }
