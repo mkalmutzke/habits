@@ -2060,3 +2060,31 @@ npx playwright test --trace off   # the whole suite, in parallel parts
 **Result:** Settings → About shows "Version 4.3.0". Live after the release steps above.
 **Issues & fixes:** None.
 **Commit:** `chore: version 4.3.0`
+
+### Step 70 – Release v4.3.0
+**Date:** 2026-12-25 21:55
+**Request:** Owner: "Release v4.3".
+**Why:** The new app expects the new database tables, and the sync functions report into them. So the order is: database, functions, app – and everything on the test project `habits-test` first. Production was only changed after the test project worked.
+
+**Commands run:**
+```text
+On habits-test, then the same on production (through the Supabase connection, because the cloud container can't log in with the Supabase command line):
+1. the three migrations 20261226100000, 20261226110000, 20261226120000 – each in one transaction, its text compared with the file by checksum
+2. deploy ibkr-sync, garmin-sync, calendar-sync – text compared with the repository, and the checksums of test and production are the same
+3. select private.call_sync('ibkr', 'ibkr-sync', 140000);        -- one run of each sync, as the scheduler does it
+   select private.call_sync('garmin', 'garmin-sync', 120000);
+   select private.call_sync('calendars', 'calendar-sync', 120000);
+4. read sync_runs, sync_issues and the answers of the functions; security check of both projects
+```
+```bash
+gh api repos/mkalmutzke/habits/pulls -f title="Release v4.3.0" -f head=release/v4.3 -f base=main   # PR #51
+gh api -X PUT repos/mkalmutzke/habits/pulls/51/merge -f merge_method=merge                          # after all checks were green
+```
+
+**Files changed:**
+- `docs/NEXT_SESSION.md` – modified: v4.3.0 is live, what is open now.
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** v4.3.0 is in `main`; Vercel publishes it. In production the calendars, Garmin, IBKR and the reminders ran without an error, the 5-minute check works with real answers, and there are no false warnings. To see it: Settings → Status and errors.
+**Issues & fixes:** On `habits-test` the notifier found a real problem at once: the test project's calendar address gives "404" (nothing there any more). It only concerns the test project; paste a new address there or remove the calendar. The security check shows only known notes: six functions that signed-in users are meant to call, and the switched-off check for leaked passwords.
+**Commit:** `docs: v4.3.0 released (Step 70)`

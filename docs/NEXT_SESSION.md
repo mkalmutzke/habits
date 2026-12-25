@@ -1,17 +1,16 @@
 # Next session – handoff
 
-*Written 25 December 2026 after Step 69 (v4.3.0 built, not live yet). Details: [`BUILD_LOG.md`](../BUILD_LOG.md).*
+*Written 25 December 2026 after Step 70 (v4.3.0 live). Details: [`BUILD_LOG.md`](../BUILD_LOG.md).*
 
 ## Where we stopped
 
-- **Built, waiting for the release: v4.3.0** on `release/v4.3` – sections as card, icon or hidden (Step 64), own order by dragging (Step 66), new Settings (Step 67), error notifier (Step 68), version (Step 69). PRs: #48 and #49 merged, #50 = step 3; steps 4 and 5 follow from the same working branch, one PR each. Check the open PRs first.
-- **Release (needs the owner's OK), in this order:** three migrations `20261226…` on habits-test, then production → deploy `calendar-sync`, `garmin-sync`, `ibkr-sync` → merge `release/v4.3` into `main`. Full list: Step 69.
-- **Not testable from the cloud container:** the 5-minute check with real Garmin and IBKR answers. After the release look at Settings → Status and errors; if something is wrong, stop the check with `select cron.unschedule('check-syncs');`.
-- **Live now:** v4.2.0 (Trilium pages, habit pictures). The two-way Trilium sync of v4.0 was removed in v4.1.
-- **Old open PRs:** #46 (dependabot, vite) is covered by Step 65 – close after the release; #47 (dependabot, 16 minor updates) – check CI, then merge or close; #12 (old v3.7 handoff) – recommend closing.
-- **Tags not pushed yet:** `v4.1.0`, `v4.2.0`, then `v4.3.0`.
+- **Live now: v4.3.0** – sections as card, icon or hidden (Step 64), own order by dragging (Step 66), new Settings (Step 67), error notifier (Step 68). Released in Step 70 (PR #51); database and functions are the same on habits-test and production.
+- **Watch for a few days:** Settings → Status and errors. The first scheduled IBKR run and the first check for missing briefs (from 08:30) come the morning after the release. If the notifier gives false warnings, stop it with `select cron.unschedule('check-syncs');` – the syncs themselves keep running.
+- **habits-test:** its calendar address gives 404, so the test project shows one open problem – paste a new address or remove the calendar.
+- **Old open PRs:** #46 (dependabot, vite) is covered by Step 65 – close it; #47 (dependabot, 16 minor updates) – check CI, then merge or close; #12 (old v3.7 handoff) – recommend closing.
+- **Tags not pushed yet:** `v4.1.0`, `v4.2.0`, `v4.3.0`.
 - **Next topic:** per-user connections for IBKR/Garmin + invite screen (owner: invite-only) – the biggest step, with a security review.
-- **CodeQL** scans only PRs into `main` (so it first runs on the release PR): text from outside is turned into plain text with a character scanner, not with regex replacements (Steps 40–41).
+- **CodeQL** scans only PRs into `main`: text from outside is turned into plain text with a character scanner, not with regex replacements (Steps 40–41).
 - **Owner's decisions:** breaks don't count as streak days; monthly break limit settable; other users invite-only; errors are shown in the app only, no push or email (Step 68).
 - **Brief tasks** (owner's Claude account, Zurich time, instructions in [`docs/briefs/`](briefs/README.md)): world news daily 07:37, Canada jobs daily 07:41, IBKR Tue–Sat 07:45.
 - The IBKR token and the Garmin key expire around 28 Oct 2027 – renew them in **both** Supabase projects.
