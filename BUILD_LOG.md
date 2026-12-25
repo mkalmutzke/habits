@@ -1915,3 +1915,23 @@ Database tests: every file in `supabase/tests/database` with `psql` inside the l
 - `e2e/dawn.spec.js`, `e2e/habits.spec.js`, `e2e/servers.spec.js` – modified: messages inside a window have their own "Close message" button and status line, so the tests now say exactly which one they mean.
 - The cloud container couldn't download the database images: the download address had to be allowed in the cloud environment (approved by the owner, new environment "habits").
 **Commit:** `feat: every section can be off, an icon or a card`
+
+### Step 65 – Security updates for the build tools
+**Date:** 2026-12-25 21:05
+**Request:** None from the owner – the automatic security check stopped the pull request of Step 64.
+**Why:** New warnings were published for packages this project already used: Vite (critical: its development server could be misused by others on the same network) and parse5 (high, only used by the tests). Neither runs on the live site, but the check rightly blocks a merge. `npm audit fix` installs the repaired versions within the version ranges we already allow, so nothing else changes. Four "moderate" warnings stay: their fix would mean going back to an older `vite-plugin-pwa`, and they only concern tools that run while building.
+
+**Commands run:**
+```bash
+npm audit fix
+npm audit --audit-level=high
+npm run lint && npm test && npm run build && npm run check:separation
+```
+
+**Files changed:**
+- `package-lock.json` – modified: Vite 8.4.6, parse5 8.1.1, semver 6.3.2 and the parts they need.
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** The security check passes again; the app looks and works the same.
+**Issues & fixes:** None.
+**Commit:** `chore: security updates for vite and parse5`
