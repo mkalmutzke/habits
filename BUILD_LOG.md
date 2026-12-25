@@ -1935,3 +1935,33 @@ npm run lint && npm test && npm run build && npm run check:separation
 **Result:** The security check passes again; the app looks and works the same.
 **Issues & fixes:** None.
 **Commit:** `chore: security updates for vite and parse5`
+
+### Step 66 – Drag the sections into your own order
+**Date:** 2026-12-25 21:35
+**Request:** Owner: "On Dawn and Whats Up page make the sections movable per drag & drop so I can order them myself" – second part of v4.3.
+**Why:** At the end of both pages there is now "Arrange sections". It folds every card to one line with a handle; you drag the lines, and Done shows the page again. Decisions:
+- **A separate arrange view instead of dragging the open cards:** an open card can be longer than the screen, and on a phone dragging would get mixed up with scrolling.
+- **Saved at once and in the account,** so the order is the same on every device. It is one list of names for both pages. A section we add later is put at its usual place by itself.
+- **Hidden sections keep their place,** so a section comes back where it was.
+- The dragging itself uses the code we already have for habits (also works with the keyboard) – no new package.
+
+**Commands run:**
+```bash
+npx supabase migration up --local
+npm run lint && npm test && npm run build
+npx playwright test --trace off   # the whole suite, in parallel parts
+```
+
+**Files changed:**
+- `supabase/migrations/20261226110000_v4_3_section_order.sql` – created: the setting `section_order`. Only on the local test database so far.
+- `src/features/sections/sections.js` (+ test) – modified: the user's order, and moving a section.
+- `src/features/sections/SectionList.jsx` – created: the lines to drag, used on the pages and in Settings.
+- `src/features/sections/SectionsPage.jsx` (+ new test), `sections.css`, `src/App.jsx`, `src/AppHeader.jsx` – modified: the arrange view with its title and Done.
+- `src/shared/ui/Grip.jsx`, `Grip.css` – created: the handle with six dots, taken out of the two lists that already had it (`HabitWeekGrid.jsx`, `HabitGroupSettings.jsx`, `habits.css`).
+- `src/shared/hooks/useDragReorder.js` – modified: the lines that make room now move by the right distance when there is a gap between them.
+- `src/features/settings/ModuleSettings.jsx`, `useSettings.js`, `src/shared/ui/Icon.jsx`, `src/features/about/databaseTables.js` – modified: order in Settings too, new icon, description.
+- `supabase/tests/database/16_modules.test.sql`, `e2e/arrange.spec.js` – modified / created: tests.
+
+**Result:** On What's up? or Dawn, tap "Arrange sections", drag a line by its six dots, tap Done.
+**Issues & fixes:** None.
+**Commit:** `feat: drag the sections into an own order`

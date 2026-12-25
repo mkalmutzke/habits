@@ -1,0 +1,38 @@
+/* The handle for dragging a row (habits, habit groups, sections). */
+.wg-grip {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink-faint);
+  cursor: grab;
+  /* dragging the grip never scrolls the page or selects text */
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.wg-grip svg {
+  width: 14px;
+  height: 18px;
+  fill: currentColor;
+}
+
+.wg-grip[aria-pressed='true'] {
+  color: var(--amber);
+  cursor: grabbing;
+}
+
+.wg-grip:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.wg-grip:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: -2px;
+}

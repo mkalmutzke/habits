@@ -145,7 +145,9 @@ export function useDragReorder({ count, onMove, nameOf }) {
       const dy = drag.mode === 'pointer' ? drag.dy : offsetTo(rects, from, over)
       return { transform: `translateY(${dy}px)` }
     }
-    const shift = rects[from]?.height ?? 0
+    // the others make room: one row and the gap between two rows
+    const gap = rects.length > 1 ? rects[1].top - rects[0].top - rects[0].height : 0
+    const shift = (rects[from]?.height ?? 0) + gap
     if (from < over && index > from && index <= over) return { transform: `translateY(${-shift}px)` }
     if (from > over && index >= over && index < from) return { transform: `translateY(${shift}px)` }
     return undefined
