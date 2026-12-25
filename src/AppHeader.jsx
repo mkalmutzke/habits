@@ -55,14 +55,20 @@ export function TabDock({ view }) {
 // The header of the three tab pages (design v3 §2.1): always the same three
 // lines – top bar, small line, title – so it has the same height on every
 // page and nothing below it moves when you switch tabs. It stays on top
-// while the page scrolls.
-function AppHeader({ today, view, openTasks = 0, tools = null }) {
+// while the page scrolls. v4.3: `onDone` – the sections of the page are being
+// arranged; the title says so and Done ends it.
+function AppHeader({ today, view, openTasks = 0, tools = null, onDone = null }) {
   return (
     <header className="app-header">
       <TopBar tools={tools} />
       <p className="eyebrow header-line">{headerLine(view, today, openTasks)}</p>
       <div className="title-row">
-        <h1 className="view-title">{TITLES[view]}</h1>
+        <h1 className="view-title">{onDone ? 'Arrange' : TITLES[view]}</h1>
+        {onDone && (
+          <button type="button" className="button-primary header-done" onClick={onDone}>
+            Done
+          </button>
+        )}
         <TabDock view={view} />
       </div>
     </header>

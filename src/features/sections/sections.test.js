@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { iconSections, pageSections, SECTIONS, sectionDisplay, shownSections, splitTools } from './sections.js'
+import { iconSections, moveSection, pageSections, SECTIONS, sectionDisplay, shownSections, splitTools } from './sections.js'
 
 describe('sections (v3.8 modules; v4.3: off / icon / section for all)', () => {
   it('start as before v4.3: cards everywhere, Garmin as an icon', () => {
@@ -28,6 +28,40 @@ describe('sections (v3.8 modules; v4.3: off / icon / section for all)', () => {
 
   it('every section belongs to one page', () => {
     expect([...pageSections('today'), ...pageSections('dawn')].sort()).toEqual(Object.keys(SECTIONS).sort())
+  })
+})
+
+describe('own order of the sections (v4.3)', () => {
+  it('starts with the usual order and follows the saved one', () => {
+    expect(pageSections('today', {})).toEqual(['ibkr', 'garmin', 'habits', 'shopping', 'todos'])
+    const settings = { section_order: ['todos', 'habits', 'ibkr', 'garmin', 'shopping', 'due', 'calendar'] }
+    expect(pageSections('today', settings)).toEqual(['todos', 'habits', 'ibkr', 'garmin', 'shopping'])
+    expect(shownSections(settings, 'today')).toEqual(['todos', 'habits', 'ibkr', 'shopping'])
+    expect(shownSections(settings, 'dawn')).toEqual(['due', 'calendar'])
+  })
+
+  it('ignores unknown and double names, and puts missing ones at their usual place', () => {
+    expect(pageSections('today', { section_order: ['weather', 'todos', 'todos', 'shopping'] })).toEqual(['ibkr', 'garmin', 'habits', 'todos', 'shopping'])
+  })
+
+  it('moves a section and keeps the other page', () => {
+    const order = moveSection({ section_order: ['due', 'calendar'] }, ['ibkr', 'habits', 'shopping', 'todos'], 3, 0)
+    expect(order).toEqual(['todos', 'ibkr', 'garmin', 'habits', 'shopping', 'due', 'calendar'])
+    expect(moveSection({}, ['calendar', 'due'], 0, 1)).toEqual(['ibkr', 'garmin', 'habits', 'shopping', 'todos', 'due', 'calendar'])
+  })
+
+  it('what you see after the drop is what you dragged, with hidden sections between', () => {
+    const settings = { garmin_display: 'off', shopping_display: 'icon' }
+    const shown = shownSections(settings, 'today') // ibkr, habits, todos
+    for (let from = 0; from < shown.length; from++) {
+      for (let to = 0; to < shown.length; to++) {
+        const expected = shown.filter((_, index) => index !== from)
+        expected.splice(to, 0, shown[from])
+        const next = { ...settings, section_order: moveSection(settings, shown, from, to) }
+        expect(shownSections(next, 'today')).toEqual(expected)
+        expect(pageSections('today', next)).toHaveLength(5)
+      }
+    }
   })
 })
 

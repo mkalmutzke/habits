@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useOnline } from '../../shared/data/hooks.js'
 import { useDragReorder } from '../../shared/hooks/useDragReorder.js'
+import Grip from '../../shared/ui/Grip.jsx'
 import { cleanText } from '../../shared/utils/text.js'
 import SettingsSection from './SettingsSection.jsx'
 
@@ -36,16 +37,7 @@ function HabitGroupSettings({ habits, settings, update }) {
       <ul ref={containerRef} className="group-list" aria-label="Habit groups">
         {groups.map((group, index) => (
           <li key={group.id} className="group-row" style={rowStyle(index)} data-reorder-row="">
-            <button type="button" className="wg-grip" aria-label={`Move ${group.name}`} disabled={!online || groups.length < 2} {...gripProps(index)}>
-              <svg viewBox="0 0 14 18" aria-hidden="true">
-                <circle cx="4" cy="3" r="1.6" />
-                <circle cx="10" cy="3" r="1.6" />
-                <circle cx="4" cy="9" r="1.6" />
-                <circle cx="10" cy="9" r="1.6" />
-                <circle cx="4" cy="15" r="1.6" />
-                <circle cx="10" cy="15" r="1.6" />
-              </svg>
-            </button>
+            <Grip label={`Move ${group.name}`} disabled={!online || groups.length < 2} {...gripProps(index)} />
             <NameField name={group.name} label={`Name of group ${group.name}`} onSave={(name) => renameGroup(group.id, name)} disabled={!online} />
             <span className="group-count">{plural(countOf(group.id))}</span>
             <button type="button" className="group-delete" aria-label={`Delete group ${group.name}`} onClick={() => deleteGroup(group.id)} disabled={!online}>

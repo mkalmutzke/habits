@@ -78,6 +78,9 @@ function SignedInApp({ user }) {
   // coming back from Settings, no window is open; coming back from a task
   // opened in the ToDo's window, it still is
   if (route.view === 'settings' && panel) setPanel(null)
+  // v4.3: the page whose sections are being arranged; leaving it ends that
+  const [arranging, setArranging] = useState(null)
+  if (arranging && route.view !== arranging) setArranging(null)
   useTimeZoneSetting(user.id)
   useInAppReminders({
     reminders: reminders.reminders,
@@ -146,10 +149,13 @@ function SignedInApp({ user }) {
             view={tabView}
             openTasks={todos.tasks.filter(isOpen).length}
             tools={<HeaderTools tools={tools} onOpen={setPanel} />}
+            onDone={arranging ? () => setArranging(null) : null}
           />
           {/* key: a new page fades in (it never moves – design v3 §2.1) */}
           <div key={tabView} id="view-panel" role="tabpanel" aria-labelledby={`tab-${tabView}`} className="view-panel">
-            {tabView !== 'lists' && <SectionsPage page={tabView} data={data} />}
+            {tabView !== 'lists' && (
+              <SectionsPage page={tabView} data={data} update={updateSettings} arranging={arranging === tabView} onArrange={() => setArranging(tabView)} />
+            )}
             {tabView === 'lists' && <ListsView todos={todos} today={today} />}
           </div>
           {panelType === 'section' && <SectionContent id={panelId} data={data} onClose={closePanel} />}

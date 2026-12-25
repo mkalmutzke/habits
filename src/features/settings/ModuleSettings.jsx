@@ -1,4 +1,5 @@
 import { useOnline } from '../../shared/data/hooks.js'
+import SectionList from '../sections/SectionList.jsx'
 import { DISPLAY_CHOICES, pageSections, SECTIONS, sectionDisplay, serverShown } from '../sections/sections.js'
 import SettingsSection from './SettingsSection.jsx'
 import SwitchRow from './SwitchRow.jsx'
@@ -10,7 +11,8 @@ const PAGES = [
 
 // Settings → Modules (v3.8, owner): every user decides what the app shows.
 // v4.3 (owner): every section can be off, an icon in the header that opens
-// its window, or a card on its page – before, only Garmin had the choice.
+// its window, or a card on its page – before, only Garmin had the choice –
+// and can be dragged into another order.
 function ModuleSettings({ settings, update }) {
   const online = useOnline()
   const server = serverShown(settings)
@@ -22,9 +24,12 @@ function ModuleSettings({ settings, update }) {
       {PAGES.map((page) => (
         <div key={page.id} className="settings-card">
           <h3 className="settings-row-label">{page.name}</h3>
-          {pageSections(page.id).map((id) => (
-            <SectionRow key={id} id={id} settings={settings} update={update} disabled={!online} />
-          ))}
+          <SectionList
+            ids={pageSections(page.id, settings)}
+            update={update}
+            label={`Sections of ${page.name}`}
+            renderEnd={(id) => <DisplayChoice id={id} settings={settings} update={update} disabled={!online} />}
+          />
         </div>
       ))}
       <p className="settings-hint">
@@ -43,27 +48,17 @@ function ModuleSettings({ settings, update }) {
   )
 }
 
-function SectionRow({ id, settings, update, disabled }) {
-  const { name, column } = SECTIONS[id]
+function DisplayChoice({ id, settings, update, disabled }) {
+  const { column } = SECTIONS[id]
+  if (!column) return <span className="section-fixed">always a section</span>
   const display = sectionDisplay(settings, id)
   return (
-    <div className="settings-row module-row">
-      <span className="settings-row-text">
-        <span className="settings-row-label" id={`display-${id}`}>
-          {name}
-        </span>
-      </span>
-      {column ? (
-        <div className="module-choice" role="group" aria-labelledby={`display-${id}`}>
-          {DISPLAY_CHOICES.map((choice) => (
-            <button key={choice.id} type="button" aria-pressed={display === choice.id} onClick={() => update({ [column]: choice.id })} disabled={disabled}>
-              {choice.label}
-            </button>
-          ))}
-        </div>
-      ) : (
-        <span className="settings-hint">always a section</span>
-      )}
+    <div className="module-choice" role="group" aria-labelledby={`section-${id}`}>
+      {DISPLAY_CHOICES.map((choice) => (
+        <button key={choice.id} type="button" aria-pressed={display === choice.id} onClick={() => update({ [column]: choice.id })} disabled={disabled}>
+          {choice.label}
+        </button>
+      ))}
     </div>
   )
 }

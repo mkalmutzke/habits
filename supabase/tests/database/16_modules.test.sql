@@ -3,7 +3,7 @@ begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(10);
+select plan(15);
 
 insert into auth.users (id, email, aud, role)
 values ('11111111-1111-1111-1111-111111111111', 'a@test.local', 'authenticated', 'authenticated');
@@ -24,6 +24,13 @@ select throws_ok($$ update public.user_settings set ibkr_display = 'popup' $$, '
 select throws_ok($$ update public.user_settings set calendar_display = 'popup' $$, '23514', null, 'unknown Calendar choices are refused');
 select throws_ok($$ update public.user_settings set habits_display = 'popup' $$, '23514', null, 'unknown Habits choices are refused');
 select throws_ok($$ update public.user_settings set todos_display = null $$, '23502', null, 'a choice can''t be empty');
+
+-- v4.3: own order of the sections
+select is((select section_order from public.user_settings), '{}'::text[], 'the usual order to start with');
+select lives_ok($$ update public.user_settings set section_order = '{todos,habits,ibkr,garmin,shopping,due,calendar}' $$, 'the user can save an own order');
+select throws_ok($$ update public.user_settings set section_order = array_fill('x'::text, array[21]) $$, '23514', null, 'too long orders are refused');
+select throws_ok($$ update public.user_settings set section_order = array['habits', null] $$, '23514', null, 'an empty name is refused');
+select throws_ok($$ update public.user_settings set section_order = array[repeat('x', 500)] $$, '23514', null, 'very long names are refused');
 
 select * from finish();
 rollback;

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useDragReorder } from '../../shared/hooks/useDragReorder.js'
+import Grip from '../../shared/ui/Grip.jsx'
 import { formatShortDate, formatWeekday } from '../../shared/utils/date.js'
 import { getRollingDays } from '../dawn/week.js'
 import { dayStatus, nextStatus } from './habitData.js'
@@ -80,22 +81,7 @@ function HabitWeekGrid({ habits, today, onToggle, onEdit, onMove, breakLimit = n
             >
               {sortable && (
                 <span role="cell" className="wg-grip-cell">
-                  <button
-                    type="button"
-                    className="wg-grip"
-                    aria-label={`Move ${habit.name}`}
-                    disabled={disabled || habits.length < 2}
-                    {...gripProps(index)}
-                  >
-                    <svg viewBox="0 0 14 18" aria-hidden="true">
-                      <circle cx="4" cy="3" r="1.6" />
-                      <circle cx="10" cy="3" r="1.6" />
-                      <circle cx="4" cy="9" r="1.6" />
-                      <circle cx="10" cy="9" r="1.6" />
-                      <circle cx="4" cy="15" r="1.6" />
-                      <circle cx="10" cy="15" r="1.6" />
-                    </svg>
-                  </button>
+                  <Grip label={`Move ${habit.name}`} disabled={disabled || habits.length < 2} {...gripProps(index)} />
                 </span>
               )}
               <span role="rowheader" className="wg-head-cell">
