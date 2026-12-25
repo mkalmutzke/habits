@@ -66,7 +66,7 @@ export function useHabits(userId) {
     if (changes.length > 0) save(changes.map(({ id, position }) => update('habits', id, { position })))
   }
 
-  // v3.6: managing the groups (Settings → Habit groups)
+  // v3.6: managing the groups (Settings → Habits)
   function addGroup(name) {
     save(insert('habit_groups', { id: newId(), user_id: userId, name, position: nextPosition(groups), created_at: nowIso() }))
   }

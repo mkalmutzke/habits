@@ -3,7 +3,7 @@
 A personal app for **habits, to-dos and a shopping list**, mobile-first and installable on
 Android. The start page "What's up?" shows a folded IBKR portfolio card (the day's move; holdings and
 performance when opened; a daily morning news brief), the habits in groups (tap a day to tick it, again for a break that keeps the streak), the shopping list (folded) and every
-open to-do; the Dawn page (called Week until v3.8) has your calendars for today and the next 6 days (v3.9) and the tasks due today, in the next 6 days or overdue. Icons in the header open Garmin (steps, resting heart rate, elevation and activities for 7 days or the month; since v4.3 IBKR, Garmin, Habits, Shopping, ToDo's and Calendar can each be a card on their page, an icon in the header that opens a window, or hidden – Settings → Modules)
+open to-do; the Dawn page (called Week until v3.8) has your calendars for today and the next 6 days (v3.9) and the tasks due today, in the next 6 days or overdue. Icons in the header open Garmin (steps, resting heart rate, elevation and activities for 7 days or the month; since v4.3 IBKR, Garmin, Habits, Shopping, ToDo's and Calendar can each be a card on their page, an icon in the header that opens a window, or hidden – Settings → Sections and order)
 and two daily briefs (job market, world news), written each morning by Claude scheduled tasks. What each brief covers – countries, job titles, regions, symbols, topics, number of items, its name and icon – is set in Settings → Daily briefs. Data lives in the cloud and updates live on
 all your devices; reminders arrive by push, email or in the app.
 
@@ -74,7 +74,7 @@ docs/briefs/               how the daily briefs are made, and the scheduled task
 
 ## Server health (v3.8)
 
-Settings → Modules → **Server health** shows a server icon in the header; its dot is green
+Settings → Sections and order → **Server health** shows a server icon in the header; its dot is green
 (all fine), amber (a limit crossed, a service stopped, the certificate ends within 14 days) or
 red (no report for 15 minutes). Settings → **Servers** → *Add server* shows two things once:
 the install command and the server's token. On the server (any Linux with systemd – netcup,

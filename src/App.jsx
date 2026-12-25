@@ -4,7 +4,6 @@ import SignInScreen from './features/account/SignInScreen.jsx'
 import { useSession } from './features/account/useSession.js'
 import { useHabits } from './features/habits/useHabits.js'
 import { useShopping } from './features/shopping/useShopping.js'
-import NotificationSettings from './features/notifications/NotificationSettings.jsx'
 import ReminderRow from './features/notifications/ReminderRow.jsx'
 import { useInAppReminders, usePushOnThisDevice, useReminders } from './features/notifications/useReminders.js'
 import BriefWindow from './features/briefs/BriefWindow.jsx'
@@ -193,9 +192,7 @@ function SignedInApp({ user }) {
             </Suspense>
           )}
           {route.view === 'settings' && route.id !== 'about' && (
-            <SettingsView user={user} settings={settings} update={updateSettings} habits={habits} servers={servers} calendars={calendars}>
-              <NotificationSettings user={user} settings={settings} update={updateSettings} pushOnThisDevice={pushOnThisDevice} />
-            </SettingsView>
+            <SettingsView page={route.id} data={{ user, settings, update: updateSettings, habits, servers, calendars, pushOnThisDevice }} />
           )}
         </>
       )}

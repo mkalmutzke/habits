@@ -87,7 +87,7 @@ function ReminderRow({ task, reminder, settings, pushOnThisDevice, onSet, onRemo
       </div>
       {reminder.channels.includes('push') && !pushOnThisDevice && (
         <p className="settings-hint reminder-hint">
-          Push reaches the devices where it’s switched on in <a href="#/settings">Settings</a>.
+          Push reaches the devices where it’s switched on in <a href="#/settings/reminders">Settings</a>.
         </p>
       )}
     </div>

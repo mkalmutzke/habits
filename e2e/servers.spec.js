@@ -45,7 +45,7 @@ test('v3.8 server health: switch on, add a server, the agent reports, the icon a
   await expect(page.getByRole('button', { name: /^Servers/ })).toHaveCount(0)
 
   await page.goto('/#/settings')
-  await openSettingsSection(page, 'Modules')
+  await openSettingsSection(page, 'Sections and order')
   await page.getByRole('button', { name: 'Server health' }).click()
   await expect.poll(async () => (await restAs(user, 'user_settings?select=server_display')).body[0]?.server_display).toBe('icon')
 
@@ -86,7 +86,7 @@ test('v3.8 server health: switch on, add a server, the agent reports, the icon a
   await window.getByRole('button', { name: 'Close' }).click()
 
   // a higher disk limit in Settings: all healthy (green)
-  await page.goto('/#/settings')
+  await page.goto('/#/settings/servers')
   await page.getByLabel('Disk warning at').selectOption('85')
   await page.goto('/#/today')
   await expect(page.getByRole('button', { name: 'Servers – all healthy' })).toBeVisible()

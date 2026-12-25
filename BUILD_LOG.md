@@ -1965,3 +1965,36 @@ npx playwright test --trace off   # the whole suite, in parallel parts
 **Result:** On What's up? or Dawn, tap "Arrange sections", drag a line by its six dots, tap Done.
 **Issues & fixes:** None.
 **Commit:** `feat: drag the sections into an own order`
+
+### Step 67 – A new Settings: one row per topic, one page per topic
+**Date:** 2026-12-25 20:49
+**Request:** Owner: "Rebuild the settings section. It needs to be more usable with a better UI/UX" – third part of v4.3, built after the approved design.
+**Why:** Settings was one long page with 11 folded cards: you had to know which card holds what, and open several. Now the first page shows every topic as a row with its state ("3 of 3 on", "“Work” can’t be read"), in four groups, with a search field. Each topic opens on its own page. Decisions:
+- **Own addresses** (`#/settings/calendars` …), so a text like "see Settings → Calendars" opens the right page straight away. The old address `#/settings` and "How it's built" (`#/settings/about`) still work.
+- **Two panes on a computer:** from 900 px width the list stays on the left and the page opens next to it. It is the same content, only arranged differently.
+- **Groups and breaks of habits are now one page, "Habits";** "Modules" is now "Sections and order", because that is what you do there.
+- **Calendars and Servers always have a row,** also when they are switched off – before, they disappeared and you could not prepare them.
+- **The search is a small list of words per topic** in one file, no new package.
+
+**Commands run:**
+```bash
+git mv src/features/settings/ModuleSettings.jsx src/features/settings/SectionSettings.jsx
+git mv src/features/settings/ModuleSettings.test.jsx src/features/settings/SectionSettings.test.jsx
+git rm src/features/settings/SettingsSection.jsx
+npm run lint && npm test && npm run build
+npx playwright test --trace off   # the whole suite, in parallel parts
+```
+
+**Files changed:**
+- `src/features/settings/settingsPages.js` (+ test) – created: the topics, their groups, the search and the state line of each row.
+- `src/features/settings/SettingsMenu.jsx` (+ test) – created: the start page. `SettingsView.jsx` – rewritten: start page, topic page, or both next to each other.
+- `src/features/settings/TodoSettings.jsx`, `AboutSettings.jsx`, `src/features/account/AccountSettings.jsx` – created: parts that were inside the old long page, content unchanged.
+- `src/features/settings/ModuleSettings.jsx` – renamed to `SectionSettings.jsx`; `SettingsSection.jsx` (the folding card) – deleted, no longer needed.
+- `src/shared/hooks/useWideScreen.js` – created: tells whether there is room for two panes.
+- The settings of reminders, briefs, calendars, servers, Trilium widgets, habit groups and breaks – modified: no folding card around them any more.
+- `src/App.jsx`, `src/shared/ui/Icon.jsx`, `settings.css`, `sections.css`, and the links in the calendar card, server window, reminder fields, "Show or hide sections" and "How it's built" – modified. `README.md` and `src/embed/stats/StatsPage.jsx` – modified: the new name.
+- `e2e/settings.spec.js` – created; `e2e/helpers.js`, `e2e/a11y.spec.js` and the other tests that open Settings – modified for the new pages.
+
+**Result:** Tap the gear: search or pick a topic, "‹ Settings" brings you back. On a computer the list stays on the left.
+**Issues & fixes:** In the list of sections each row first had its own box inside the card – now they are lines in one card.
+**Commit:** `feat: new Settings with search and a page per topic`

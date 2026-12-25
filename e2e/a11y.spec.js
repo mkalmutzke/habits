@@ -10,6 +10,14 @@ const PAGES = [
   ['lists', 'Lists', '/#/lists'],
   ['all-tasks', 'All', '/#/list/all'],
   ['settings', 'Settings', '/#/settings'],
+  // v4.3: a page per topic
+  ['settings-sections', 'Sections and order', '/#/settings/sections'],
+  ['settings-habits', 'Habits', '/#/settings/habits'],
+  ['settings-briefs', 'Daily briefs', '/#/settings/briefs'],
+  ['settings-reminders', 'Reminders', '/#/settings/reminders'],
+  ['settings-calendars', 'Calendars', '/#/settings/calendars'],
+  ['settings-servers', 'Servers', '/#/settings/servers'],
+  ['settings-account', 'Account and data', '/#/settings/account'],
 ]
 
 for (const [name, heading, path] of PAGES) {

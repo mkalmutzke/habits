@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { createUser, openSettingsSection, openSignedIn, restAs } from './helpers.js'
 
-// v3.8 (owner): Settings → Modules – IBKR on/off, Garmin off / icon / section.
+// v3.8 (owner): Settings → Sections and order – IBKR on/off, Garmin off / icon / section.
 const settingsRow = async (user) => (await restAs(user, 'user_settings?select=ibkr_display,garmin_display')).body[0]
 
 test('v3.8 modules: Garmin as a card on What’s up?, IBKR hidden, then Garmin off', async ({ page }) => {
@@ -13,7 +13,7 @@ test('v3.8 modules: Garmin as a card on What’s up?, IBKR hidden, then Garmin o
   await expect(page.getByRole('button', { name: 'Garmin' })).toBeVisible()
 
   await page.goto('/#/settings')
-  await openSettingsSection(page, 'Modules')
+  await openSettingsSection(page, 'Sections and order')
   await page.getByRole('group', { name: 'Garmin' }).getByRole('button', { name: 'Section' }).click()
   await page.getByRole('group', { name: 'IBKR' }).getByRole('button', { name: 'Off' }).click()
   await expect.poll(() => settingsRow(user)).toEqual({ ibkr_display: 'off', garmin_display: 'section' })
@@ -32,8 +32,7 @@ test('v3.8 modules: Garmin as a card on What’s up?, IBKR hidden, then Garmin o
   await expect(page.getByRole('button', { name: /^Morning brief/ })).toBeVisible()
 
   // Garmin off: gone everywhere
-  // (the section is still open: Settings remembers it for this visit)
-  await page.goto('/#/settings')
+  await page.goto('/#/settings/sections')
   await page.getByRole('group', { name: 'Garmin' }).getByRole('button', { name: 'Off' }).click()
   await expect.poll(async () => (await settingsRow(user)).garmin_display).toBe('off')
   await page.goto('/#/today')
@@ -45,7 +44,7 @@ test('v3.8 modules: Garmin as a card on What’s up?, IBKR hidden, then Garmin o
 test('v4.3 sections as icons: the windows work like the cards, and the rest is behind More', async ({ page }) => {
   const user = await createUser('icons')
   await openSignedIn(page, user, '/#/settings')
-  await openSettingsSection(page, 'Modules')
+  await openSettingsSection(page, 'Sections and order')
   for (const name of ['IBKR', 'Habits', 'Shopping', 'ToDo’s', 'Calendar']) {
     await page.getByRole('group', { name }).getByRole('button', { name: 'Icon' }).click()
     await expect(page.getByRole('group', { name }).getByRole('button', { name: 'Icon' })).toHaveAttribute('aria-pressed', 'true')
@@ -95,7 +94,7 @@ test('v4.3 sections as icons: the windows work like the cards, and the rest is b
   await expect(calendar.getByText(/No calendar yet/)).toBeVisible()
   // to Settings and back: no window is left open
   await calendar.getByRole('link', { name: /Settings/ }).click()
-  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Calendars' })).toBeVisible()
   await page.goBack()
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })

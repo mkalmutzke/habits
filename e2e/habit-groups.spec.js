@@ -12,9 +12,9 @@ test('v3.6 groups: add in Settings, pick in the dialog, folded bars and the all-
   // a habit from before groups existed: it lands in the default group
   await restAs(user, 'habits', { method: 'POST', body: JSON.stringify({ name: 'Read', emoji: '📚', position: 1 }) })
 
-  // Settings → Habit groups: add "Sport", rename the default group to "Misc"
+  // Settings → Habits: add "Sport", rename the default group to "Misc"
   await openSignedIn(page, user, '/#/settings')
-  await openSettingsSection(page, 'Habit groups')
+  await openSettingsSection(page, 'Habits')
   await page.getByLabel('New group name').fill('Sport')
   await page.getByRole('button', { name: 'Add group' }).click()
   await expect(page.getByLabel('Name of group Sport')).toHaveValue('Sport')
@@ -58,7 +58,7 @@ test('v3.6 groups: add in Settings, pick in the dialog, folded bars and the all-
 
   // deleting the group moves its habit to the default group
   await page.goto('/#/settings')
-  await openSettingsSection(page, 'Habit groups')
+  await openSettingsSection(page, 'Habits')
   await page.getByRole('button', { name: 'Delete group Sport' }).click()
   await expect.poll(async () => (await restAs(user, 'habits?select=name,group_id&order=name')).body).toEqual([
     { name: 'Read', group_id: null },

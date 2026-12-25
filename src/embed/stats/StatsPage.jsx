@@ -17,21 +17,21 @@ import SwitchedOff from '../SwitchedOff.jsx'
 import './statsPage.css'
 
 const PARTS = {
-  garmin: { title: 'Garmin', where: 'Settings → Modules → Garmin', on: (settings) => sectionDisplay(settings, 'garmin') !== 'off', Panel: GarminPanel },
-  servers: { title: 'Servers', where: 'Settings → Modules → Server health', on: serverShown, Panel: ServersPanel },
+  garmin: { title: 'Garmin', where: 'Settings → Sections and order → Garmin', on: (settings) => sectionDisplay(settings, 'garmin') !== 'off', Panel: GarminPanel },
+  servers: { title: 'Servers', where: 'Settings → Sections and order → Server health', on: serverShown, Panel: ServersPanel },
 }
 
 // The Stats page in Trilium (v4.2, design "Stats"): Garmin and the servers
 // side by side, as in the app's windows – 7 days / Month and Refresh for
 // Garmin, every server's health. A subnote (`part`) shows one of them full
-// width. A part switched off in the app's Settings → Modules says so.
+// width. A part switched off in the app's Settings → Sections and order says so.
 function StatsPage({ user, part }) {
   const { settings } = useSettings(user.id)
   const names = part ? [part] : Object.keys(PARTS)
   const shown = names.filter((name) => PARTS[name].on(settings))
 
   if (shown.length === 0) {
-    const only = part ? PARTS[part] : { title: 'Garmin and server health', where: 'Settings → Modules' }
+    const only = part ? PARTS[part] : { title: 'Garmin and server health', where: 'Settings → Sections and order' }
     return <SwitchedOff title={only.title} where={only.where} />
   }
   return (

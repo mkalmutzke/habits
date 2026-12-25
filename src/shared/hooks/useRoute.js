@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
 // A tiny router based on the part of the address after "#" (design §3.3):
-//   #/today  #/dawn  #/lists  #/list/<source>  #/task/<id>  #/settings
+//   #/today  #/dawn  #/lists  #/list/<source>  #/task/<id>  #/settings/<page>
 // v3.8: the Week page is called Dawn (#/dawn); old #/week links still open it.
 //   #/task/new?source=<source>   (v3: add a task – details open at once)
 // Hash addresses never reach the server, so links from a push notification

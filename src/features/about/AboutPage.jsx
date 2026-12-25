@@ -29,7 +29,7 @@ function AboutPage() {
 
   return (
     <div className="about-page">
-      <BackLink href="#/settings">Settings</BackLink>
+      <BackLink href="#/settings/info">About</BackLink>
       <h1 className="page-title">How it’s built</h1>
       <label className="about-topic">
         <span>Topic</span>

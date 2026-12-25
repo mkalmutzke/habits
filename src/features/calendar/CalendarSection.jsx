@@ -46,7 +46,7 @@ function CalendarSection({ calendars, today, onClose = null }) {
         <p className="empty-note">
           {loading ? 'Loading…' : (
             <>
-              No calendar yet. Add one in <a href="#/settings">Settings → Calendars</a> with its secret iCal address (Google, iCloud, Outlook…).
+              No calendar yet. Add one in <a href="#/settings/calendars">Settings → Calendars</a> with its secret iCal address (Google, iCloud, Outlook…).
             </>
           )}
         </p>
@@ -54,7 +54,7 @@ function CalendarSection({ calendars, today, onClose = null }) {
         <>
           {failing.length > 0 && (
             <p className="calendar-warning" role="status">
-              {failing.map((source) => source.name).join(', ')} couldn’t be read – <a href="#/settings">see Settings → Calendars</a>.
+              {failing.map((source) => source.name).join(', ')} couldn’t be read – <a href="#/settings/calendars">see Settings → Calendars</a>.
             </p>
           )}
           {nothing ? (

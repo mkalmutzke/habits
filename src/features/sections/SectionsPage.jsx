@@ -16,7 +16,7 @@ function SectionsPage({ page, data, update, arranging, onArrange }) {
       <div className="sections-arrange">
         <p className="settings-hint">Drag a section by its handle. The new order is saved at once, for all your devices.</p>
         <SectionList ids={shown} update={update} label="Sections of this page" />
-        <a className="button-outline sections-more" href="#/settings">
+        <a className="button-outline sections-more" href="#/settings/sections">
           Show or hide sections
         </a>
       </div>
