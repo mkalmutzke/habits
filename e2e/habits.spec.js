@@ -86,9 +86,9 @@ test('v3.8 breaks: a break today counts in “x of y”; the monthly limit in Se
   await todayButton(page, 'Gym').click()
   await expect(page.getByText('0 of 1 today')).toBeVisible()
 
-  // Settings → Habit breaks: 1 per month
+  // Settings → Habits: 1 per month
   await page.goto('/#/settings')
-  await openSettingsSection(page, 'Habit breaks')
+  await openSettingsSection(page, 'Habits')
   await page.getByLabel(/Breaks per habit and month/).selectOption('1')
   await expect.poll(async () => (await restAs(user, 'user_settings?select=habit_break_limit')).body[0]?.habit_break_limit).toBe(1)
 
@@ -296,7 +296,7 @@ test('v4.2 a habit gets a picture: shrunk to WebP, in the owner’s folder, remo
   // full screen and back
   await dialog.getByRole('button', { name: 'Show the picture of Walk the dog full screen' }).click()
   await expect(page.getByRole('dialog', { name: 'Walk the dog' })).toBeVisible()
-  await page.getByRole('dialog', { name: 'Walk the dog' }).getByRole('button', { name: 'Close' }).click()
+  await page.getByRole('dialog', { name: 'Walk the dog' }).getByRole('button', { name: 'Close', exact: true }).click()
 
   // a second picture replaces the first; the old file is deleted
   await dialog.getByLabel('Choose a picture').setInputFiles({ name: 'dog2.png', mimeType: 'image/png', buffer: PNG })

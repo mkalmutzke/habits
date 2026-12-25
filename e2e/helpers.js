@@ -93,9 +93,12 @@ export async function authEmail(user) {
   return (await response.json()).email
 }
 
-// v3.6: Settings sections start folded – open one by its title.
+// v4.3: on a computer the list of topics stays next to the open page.
+export const hasTwoPanes = (page) => page.viewportSize().width >= 900
+
+// v4.3: every Settings topic has its own page – open one from the start page.
 export async function openSettingsSection(page, title) {
-  const toggle = page.locator('.settings-fold .card-section-toggle', { hasText: title })
-  await toggle.click()
-  await page.locator('.settings-fold .card-section-toggle[aria-expanded="true"]', { hasText: title }).waitFor()
+  if (!hasTwoPanes(page) && /#\/settings\/./.test(page.url())) await page.getByRole('link', { name: 'Settings', exact: true }).click()
+  await page.getByRole('navigation', { name: 'Settings' }).getByRole('link', { name: new RegExp(`^${title}`) }).click()
+  await page.getByRole('heading', { name: title, exact: true }).waitFor()
 }

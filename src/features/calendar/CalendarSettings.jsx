@@ -5,7 +5,6 @@ import { useToast } from '../../shared/ui/toast.js'
 import { formatShortDate, toDateKey, toTimeKey } from '../../shared/utils/date.js'
 import { cleanText } from '../../shared/utils/text.js'
 import { NameField } from '../settings/HabitGroupSettings.jsx'
-import SettingsSection from '../settings/SettingsSection.jsx'
 import AddressForm from './AddressForm.jsx'
 import { CALENDAR_COLORS } from './calendar.js'
 import './calendar.css'
@@ -35,7 +34,7 @@ function CalendarSettings({ calendars }) {
   }
 
   return (
-    <SettingsSection id="calendars" title="Calendars" summary={`${sources.length} ${sources.length === 1 ? 'calendar' : 'calendars'}`}>
+    <>
       <div className="settings-card">
         {sources.map((source) => (
           <div key={source.id} className="calendar-settings-row">
@@ -75,7 +74,7 @@ function CalendarSettings({ calendars }) {
         </ul>
         <p>Read-only: the app never changes your calendars. Anyone with the address can read the calendar, so keep it private; you can reset it at Google and paste the new one here.</p>
       </div>
-    </SettingsSection>
+    </>
   )
 }
 

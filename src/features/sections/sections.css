@@ -1,0 +1,175 @@
+/* The pages made of sections (What's up?, Dawn) and the header's More list. */
+
+.sections-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.sections-empty {
+  padding: 32px 16px;
+  text-align: center;
+}
+
+.more-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.more-list li + li {
+  border-top: 1px solid var(--line-soft);
+}
+
+.more-list button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 4px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.more-list button:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: -2px;
+}
+
+.more-list svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.more-list .more-status {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+}
+
+/* Arranging: one line per section, dragged by its handle (v4.3) */
+.sections-arrange {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.section-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.section-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 4px 10px 4px 8px;
+  border: 1px solid var(--line-soft);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+/* only while something is moved: after the drop the rows are already in place */
+.section-list.is-moving .section-line:not(.is-lifted) {
+  transition: transform 150ms var(--ease-out);
+}
+
+.section-line.is-lifted {
+  position: relative;
+  z-index: 1;
+  border-color: var(--amber);
+  box-shadow: var(--shadow-card-hover);
+}
+
+/* In Settings the lines sit in one card, like every other list there. */
+.settings-card .section-list {
+  gap: 0;
+}
+
+.settings-card .section-line {
+  border-radius: 0;
+  border-color: transparent;
+}
+
+.settings-card .section-line + .section-line {
+  border-top-color: var(--line-soft);
+}
+
+.settings-card .section-line.is-lifted {
+  border-color: var(--amber);
+  border-radius: 14px;
+}
+
+.section-line-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.section-line-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.section-fixed {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.sections-arrange-button {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.sections-arrange-button svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sections-more {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+/* Done next to the title; it must not make the header taller */
+.header-done {
+  min-height: 44px;
+  margin-block: -6px;
+  margin-left: auto;
+}

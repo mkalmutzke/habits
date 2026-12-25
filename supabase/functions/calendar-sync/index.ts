@@ -10,6 +10,7 @@ import { corsHeaders } from '../_shared/cors.ts'
 import { MAX_BYTES, safeCalendarUrl, syncErrorText, toRows, windowFor } from '../_shared/calendarSync.js'
 import { todayIn } from '../_shared/garmin.js'
 import { eventsInWindow } from '../_shared/ical.js'
+import { reportSync } from '../_shared/syncReport.ts'
 
 const REFRESH_PAUSE_MS = 60 * 1000
 const MAX_CALENDARS_PER_RUN = 40
@@ -89,9 +90,12 @@ Deno.serve(async (req) => {
       }
     }
     console.log(`calendar-sync: ${jobs.length} calendars, ${stored} events, ${failed} failed`)
-    return json({ calendars: jobs.length, events: stored, failed })
+    // a calendar that failed is noted by the database (calendar_sources.last_error)
+    const reported = await reportSync('calendars')
+    return json({ reported, calendars: jobs.length, events: stored, failed })
   } catch (error) {
     console.error(`calendar-sync: ${error instanceof Error ? error.message.slice(0, 120) : 'failed'}`)
-    return json({ error: 'Could not read the calendars – see the function log.' }, 500)
+    const reported = await reportSync('calendars', error)
+    return json({ reported, error: 'Could not read the calendars – see the function log.' }, 500)
   }
 })

@@ -11,14 +11,13 @@ import './calendar.css'
 // user's calendars (Settings → Calendars), each in its colour. Open at app
 // start; Refresh reads the calendars now (they are also read every 15
 // minutes). Read-only: events are changed in the calendar app itself.
-function CalendarSection({ calendars, today }) {
+function CalendarSection({ calendars, today, onClose = null }) {
   const online = useOnline()
   const toast = useToast()
   const section = useSectionOpen('calendar', true)
   const { sources, events, loading, refresh, refreshing } = calendars
   const days = agenda(events, sources, today)
   const todayCount = days[0].events.length
-  const failing = sources.filter((source) => source.enabled && source.last_error)
   const read = lastRead(sources)
   const nothing = days.every((day) => day.events.length === 0)
 
@@ -29,6 +28,7 @@ function CalendarSection({ calendars, today }) {
 
   return (
     <CollapsibleSection
+      onClose={onClose}
       state={section}
       className="calendar-section"
       title="Calendar"
@@ -45,17 +45,12 @@ function CalendarSection({ calendars, today }) {
         <p className="empty-note">
           {loading ? 'Loading…' : (
             <>
-              No calendar yet. Add one in <a href="#/settings">Settings → Calendars</a> with its secret iCal address (Google, iCloud, Outlook…).
+              No calendar yet. Add one in <a href="#/settings/calendars">Settings → Calendars</a> with its secret iCal address (Google, iCloud, Outlook…).
             </>
           )}
         </p>
       ) : (
         <>
-          {failing.length > 0 && (
-            <p className="calendar-warning" role="status">
-              {failing.map((source) => source.name).join(', ')} couldn’t be read – <a href="#/settings">see Settings → Calendars</a>.
-            </p>
-          )}
           {nothing ? (
             <p className="empty-note">Nothing planned for the next 7 days.</p>
           ) : (

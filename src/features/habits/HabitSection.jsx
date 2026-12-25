@@ -4,6 +4,7 @@ import { useSectionOpen } from '../../shared/hooks/useSectionOpen.js'
 import CollapsibleSection from '../../shared/ui/CollapsibleSection.jsx'
 import Confetti from '../../shared/ui/Confetti.jsx'
 import Icon from '../../shared/ui/Icon.jsx'
+import TopLayer from '../../shared/ui/TopLayer.jsx'
 import { hapticCelebrate, hapticLight, hapticSuccess } from '../../shared/utils/haptics.js'
 import EmptyState from './EmptyState.jsx'
 import { groupHabits, isMarked, nextStatus } from './habitData.js'
@@ -26,8 +27,9 @@ const CONFETTI_MS = 1600
 // next to ＋ (only while the card is open) switches to one list of all
 // habits. Every app start begins with the groups, like the IBKR eye.
 // v4.2 (Trilium): with `onSelect` a habit's name selects it instead of
-// opening its window; `alwaysOpen` keeps the card open.
-function HabitSection({ page, habits: model, today, settings, pushOnThisDevice, onSelect, alwaysOpen = false }) {
+// opening its window; `alwaysOpen` keeps the card open. v4.3: `onClose` shows
+// the section as a window (opened from its header icon).
+function HabitSection({ page, habits: model, today, settings, pushOnThisDevice, onSelect, alwaysOpen = false, onClose = null }) {
   const online = useOnline()
   const { habits, groups = [], addHabit, moveHabit, cycleDay, loading } = model
   // v3.8: breaks per habit and month (Settings; empty = no limit)
@@ -46,6 +48,9 @@ function HabitSection({ page, habits: model, today, settings, pushOnThisDevice, 
   const [confetti, setConfetti] = useState(null)
   // v3.8: the month overview window
   const [showMonths, setShowMonths] = useState(false)
+  // nothing to show is only certain once the habits have loaded; until then the
+  // card stays as it is instead of opening for a moment (v4.3)
+  const isEmpty = habits.length === 0 && !loading
   const doneToday = habits.filter((habit) => habit.completions.includes(today)).length
   // v3.8: a break counts as looked after in "x of y today"
   const markedToday = habits.filter((habit) => isMarked(habit, today)).length
@@ -88,11 +93,12 @@ function HabitSection({ page, habits: model, today, settings, pushOnThisDevice, 
   return (
     <>
       <CollapsibleSection
+        onClose={onClose}
         state={section}
         className="habit-section"
         title="Habits"
-        summary={habits.length === 0 ? 'none yet' : `${markedToday} of ${habits.length} today${breaksToday > 0 ? ` · ${breaksToday} on a break` : ''}`}
-        alwaysOpen={alwaysOpen || habits.length === 0}
+        summary={habits.length === 0 ? (loading ? null : 'none yet') : `${markedToday} of ${habits.length} today${breaksToday > 0 ? ` · ${breaksToday} on a break` : ''}`}
+        alwaysOpen={alwaysOpen || isEmpty}
         actions={
           <>
             {/* v3.8 (owner): this month and last month, from the calendar icon */}
@@ -101,7 +107,7 @@ function HabitSection({ page, habits: model, today, settings, pushOnThisDevice, 
                 <Icon name="calendar" />
               </button>
             )}
-            {(open || alwaysOpen) && hasGroups && habits.length > 0 && (
+            {(open || alwaysOpen || onClose) && hasGroups && habits.length > 0 && (
               <button
                 type="button"
                 className="section-icon-button"
@@ -141,7 +147,9 @@ function HabitSection({ page, habits: model, today, settings, pushOnThisDevice, 
       </CollapsibleSection>
 
       {confetti && (
-        <Confetti key={`confetti-${confetti.id}`} x={confetti.x} y={confetti.y} count={confetti.count} spread={confetti.spread} />
+        <TopLayer key={`confetti-${confetti.id}`}>
+          <Confetti x={confetti.x} y={confetti.y} count={confetti.count} spread={confetti.spread} />
+        </TopLayer>
       )}
 
       {showMonths && (

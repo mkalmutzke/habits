@@ -73,6 +73,36 @@ const ICONS = {
       <path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6" />
     </>
   ),
+  // v4.3: section icons, and the header's More button
+  chart: <path d="M4 4v16h16M7.5 15l3.5-4.5 3 2.5 5-6.5" />,
+  habit: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M8 12.3l2.8 2.8L16 9.5" />
+    </>
+  ),
+  cart: <path d="M3 4h2.5l2.3 11h10L20 7.5H6.3M9 19.5v.01M16.5 19.5v.01" />,
+  todos: <path d="M4 6.5L5.5 8 8 5M4 13l1.5 1.5L8 11.5M4 19.5L5.5 21 8 18M12 6.5h8M12 13h8M12 19.5h8" />,
+  arrange: <path d="M8 4v16M8 4L5 7M8 4l3 3M16 20V4M16 20l-3-3M16 20l3-3" />,
+  more: <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="2.6" />,
+  // v4.3: something is broken; Settings rows
+  warning: <path d="M12 3 2.5 20h19zM12 10v4.5M12 17.5v.01" />,
+  pulse: <path d="M3 12h4l3-7 4 14 3-7h4" />,
+  grid: <path d="M4 4h16v6H4zM4 14h7v6H4zM15 14h5v6h-5z" />,
+  bell: <path d="M6 10a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20.5h4" />,
+  note: <path d="M5 3h10l4 4v14H5zM9 11h6M9 15h6" />,
+  user: (
+    <>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21c0-4 3.5-6 8-6s8 2 8 6" />
+    </>
+  ),
+  info: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5M12 8v.01" />
+    </>
+  ),
   copy: (
     <>
       <rect x="9" y="9" width="12" height="12" rx="2" />

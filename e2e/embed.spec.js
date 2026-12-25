@@ -332,7 +332,7 @@ test('v4.2 Stats page: Garmin and Servers side by side, a subnote shows one, a p
   await expect(page.getByRole('heading', { name: 'Garmin', level: 2 })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Servers', level: 2 })).toHaveCount(0)
 
-  // Garmin switched off in Settings → Modules: the subnote says so, the page keeps the servers
+  // Garmin switched off in Settings → Sections and order: the subnote says so, the page keeps the servers
   await restAs(user, 'user_settings?on_conflict=user_id', {
     method: 'POST',
     headers: { Prefer: 'resolution=merge-duplicates,return=representation' },

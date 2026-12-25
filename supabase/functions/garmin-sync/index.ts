@@ -10,6 +10,7 @@ import { db, userFromToken } from '../_shared/admin.ts'
 import { corsHeaders } from '../_shared/cors.ts'
 import { chunks, fetchRange, fieldNames, listOf, parseActivities, parseDays, todayIn } from '../_shared/garmin.js'
 import { activities, dailySummaries, obtainToken } from '../_shared/garminClient.ts'
+import { reportSync } from '../_shared/syncReport.ts'
 
 // days per request – small enough for any limit Garmin may have
 const CHUNK_DAYS = 31
@@ -71,11 +72,13 @@ Deno.serve(async (req) => {
     const stored = await db.rpc('store_garmin_data', { period: range, days, activities: acts })
     const fields = { days: fieldNames(dayAnswers), activities: fieldNames(activityRows) }
     console.log(`garmin-sync: ${range.from} – ${range.to}: ${stored} days, ${acts.length} activities`)
-    return json({ range, days: stored, activities: acts.length, received: { days: dayAnswers.length, activities: activityRows.length }, fields })
+    const reported = await reportSync('garmin')
+    return json({ reported, range, days: stored, activities: acts.length, received: { days: dayAnswers.length, activities: activityRows.length }, fields })
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     console.error(`garmin-sync: ${message}`)
     // the details stay in the function log; callers (v3.6: also the app) get a plain answer
-    return json({ error: 'Could not fetch from Garmin – see the function log.' }, 500)
+    const reported = await reportSync('garmin', error)
+    return json({ reported, error: 'Could not fetch from Garmin – see the function log.' }, 500)
   }
 })

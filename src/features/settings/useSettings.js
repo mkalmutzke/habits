@@ -12,7 +12,7 @@ export const DEFAULT_SETTINGS = {
   show_deleted_tasks: true,
   // v3.8: breaks per habit and month; null = no limit
   habit_break_limit: null,
-  // v3.8: modules shown (Settings → Modules)
+  // v3.8: modules shown (Settings → Sections and order)
   ibkr_display: 'section',
   garmin_display: 'icon',
   server_display: 'off',
@@ -20,6 +20,12 @@ export const DEFAULT_SETTINGS = {
   brief_prefs: {},
   // v3.9: the Calendar card on Dawn
   calendar_display: 'section',
+  // v4.3: Habits, Shopping and ToDo's can be off, an icon or a section too
+  habits_display: 'section',
+  shopping_display: 'section',
+  todos_display: 'section',
+  // v4.3: own order of the sections on their pages; [] = the usual order
+  section_order: [],
   // v4.1: the Trilium widgets (embed pages) – off until switched on
   trilium_widgets: false,
   trilium_last_seen_at: null,

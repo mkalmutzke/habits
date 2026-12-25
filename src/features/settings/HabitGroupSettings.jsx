@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { useOnline } from '../../shared/data/hooks.js'
 import { useDragReorder } from '../../shared/hooks/useDragReorder.js'
+import Grip from '../../shared/ui/Grip.jsx'
 import { cleanText } from '../../shared/utils/text.js'
-import SettingsSection from './SettingsSection.jsx'
 
 const MAX_NAME = 40
 
-// v3.6 (owner): Settings → Habit groups. Rename a group by typing (saved when
+// v3.6 (owner): Settings → Habits, groups. Rename a group by typing (saved when
 // the field is left), drag the grip to reorder, ✕ deletes a group – its
 // habits move to the default group, which can be renamed but not deleted.
 function HabitGroupSettings({ habits, settings, update }) {
@@ -32,20 +32,12 @@ function HabitGroupSettings({ habits, settings, update }) {
   }
 
   return (
-    <SettingsSection id="habit-groups" title="Habit groups" summary={`${groups.length + 1} groups`}>
+    <section className="settings-section" aria-label="Groups">
+      <h2 className="section-label">Groups</h2>
       <ul ref={containerRef} className="group-list" aria-label="Habit groups">
         {groups.map((group, index) => (
           <li key={group.id} className="group-row" style={rowStyle(index)} data-reorder-row="">
-            <button type="button" className="wg-grip" aria-label={`Move ${group.name}`} disabled={!online || groups.length < 2} {...gripProps(index)}>
-              <svg viewBox="0 0 14 18" aria-hidden="true">
-                <circle cx="4" cy="3" r="1.6" />
-                <circle cx="10" cy="3" r="1.6" />
-                <circle cx="4" cy="9" r="1.6" />
-                <circle cx="10" cy="9" r="1.6" />
-                <circle cx="4" cy="15" r="1.6" />
-                <circle cx="10" cy="15" r="1.6" />
-              </svg>
-            </button>
+            <Grip label={`Move ${group.name}`} disabled={!online || groups.length < 2} {...gripProps(index)} />
             <NameField name={group.name} label={`Name of group ${group.name}`} onSave={(name) => renameGroup(group.id, name)} disabled={!online} />
             <span className="group-count">{plural(countOf(group.id))}</span>
             <button type="button" className="group-delete" aria-label={`Delete group ${group.name}`} onClick={() => deleteGroup(group.id)} disabled={!online}>
@@ -86,7 +78,7 @@ function HabitGroupSettings({ habits, settings, update }) {
       <p className="settings-hint">
         Drag to change the order. Deleting a group moves its habits to the default group, which can be renamed but not deleted.
       </p>
-    </SettingsSection>
+    </section>
   )
 }
 

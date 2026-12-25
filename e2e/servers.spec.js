@@ -45,7 +45,7 @@ test('v3.8 server health: switch on, add a server, the agent reports, the icon a
   await expect(page.getByRole('button', { name: /^Servers/ })).toHaveCount(0)
 
   await page.goto('/#/settings')
-  await openSettingsSection(page, 'Modules')
+  await openSettingsSection(page, 'Sections and order')
   await page.getByRole('button', { name: 'Server health' }).click()
   await expect.poll(async () => (await restAs(user, 'user_settings?select=server_display')).body[0]?.server_display).toBe('icon')
 
@@ -75,7 +75,7 @@ test('v3.8 server health: switch on, add a server, the agent reports, the icon a
   await expect(icon).toBeVisible({ timeout: 10_000 })
   await icon.click()
   const window = page.getByRole('dialog', { name: 'Servers' })
-  await expect(window.getByRole('status')).toContainText('Disk at 81 % – above your 80 % limit')
+  await expect(window.getByRole('status').first()).toContainText('Disk at 81 % – above your 80 % limit')
   await expect(window.getByText('3.1 / 8.0 GB')).toBeVisible()
   await expect(window.getByText('7 of 7 containers running')).toBeVisible()
   await expect(window.getByText('12 updates pending · restart needed')).toBeVisible()
@@ -86,7 +86,7 @@ test('v3.8 server health: switch on, add a server, the agent reports, the icon a
   await window.getByRole('button', { name: 'Close' }).click()
 
   // a higher disk limit in Settings: all healthy (green)
-  await page.goto('/#/settings')
+  await page.goto('/#/settings/servers')
   await page.getByLabel('Disk warning at').selectOption('85')
   await page.goto('/#/today')
   await expect(page.getByRole('button', { name: 'Servers – all healthy' })).toBeVisible()

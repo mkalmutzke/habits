@@ -7,7 +7,7 @@ const PROVIDERS = { netcup: 'netcup', hetzner: 'Hetzner', other: 'Server' }
 const TONE_TEXT = { ok: 'healthy', warn: 'warning', down: 'no report', none: 'waiting' }
 
 // v3.8 (owner): "Servers" – opened from the server icon in the header
-// (Settings → Modules → Server health). One block per server with what its
+// (Settings → Sections and order → Server health). One block per server with what its
 // health agent reported last: status, CPU (and its line over 24 hours),
 // load, memory, disk, uptime, the watched services, Docker, the TLS
 // certificate and pending updates. Servers are added in Settings → Servers.
@@ -17,7 +17,7 @@ function ServerWindow({ servers: model, onClose }) {
   return (
     <Modal open wide className="server-window" onClose={onClose} title="Servers" subtitle={servers.length ? `${servers.length} ${servers.length === 1 ? 'server' : 'servers'} · reports every 5 minutes` : null}>
       <ServerList servers={servers} reports={reports} latest={latest} loading={loading} now={now} />
-      <a className="server-manage" href="#/settings" onClick={onClose}>
+      <a className="server-manage" href="#/settings/servers" onClick={onClose}>
         Manage servers in Settings
       </a>
     </Modal>

@@ -1,4 +1,4 @@
-/* Settings page (mockup 5). Shared page pieces (back link, page title,
+/* Settings (v4.3: start page and a page per topic). Shared page pieces (back link, page title,
    section label) are defined here and reused by the to-do pages. */
 
 .settings {
@@ -125,19 +125,115 @@
   gap: 8px;
 }
 
-/* v3.6: every section is a foldable card (SettingsSection) */
-.settings-fold-body {
+/* v4.3: the start page – search and one row per topic */
+.settings-menu,
+.settings-page {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 0 6px 6px;
+  gap: 18px;
+  min-width: 0;
 }
 
-.settings-fold .settings-card {
+.settings-search {
+  position: relative;
+  display: block;
+  color: var(--ink-soft);
+}
+
+.settings-search svg {
+  position: absolute;
+  top: 13px;
+  left: 14px;
+}
+
+.settings-search .input {
+  width: 100%;
+  padding-left: 42px;
+}
+
+.settings-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings-rows li + li {
+  border-top: 1px solid var(--line-soft);
+}
+
+.settings-nav-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 10px 16px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.settings-nav-row:hover {
   background: var(--surface-2);
 }
 
-/* v3.6: Settings → Habit groups */
+.settings-nav-row[aria-current] {
+  background: color-mix(in srgb, var(--amber) 14%, var(--surface));
+}
+
+.settings-nav-row:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: -2px;
+  border-radius: var(--radius);
+}
+
+.settings-nav-row svg {
+  flex: none;
+  color: var(--ink-soft);
+}
+
+.settings-nav-row svg:first-child {
+  color: var(--amber);
+}
+
+.settings-problem {
+  padding: 12px 14px;
+  border-radius: 16px;
+}
+
+.settings-state {
+  overflow: hidden;
+  font-size: 0.85rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-soft);
+}
+
+.settings-state.is-problem {
+  color: var(--gold);
+}
+
+.settings-intro {
+  margin: 6px 0 0;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+/* v4.3: on a computer the list and the open page are next to each other */
+.app:has(> .settings.is-wide) {
+  max-width: 1040px;
+}
+
+.settings-panes {
+  display: grid;
+  grid-template-columns: 350px minmax(0, 1fr);
+  align-items: start;
+  gap: 40px;
+}
+
+.settings-panes .settings-page .page-title {
+  font-size: 1.6rem;
+}
+
+/* v3.6: Settings → Habits, groups */
 .group-list {
   display: flex;
   flex-direction: column;
@@ -219,11 +315,7 @@
   min-width: 0;
 }
 
-/* v3.8: Settings → Modules – a choice of three (Garmin: off, icon, section) */
-.module-row {
-  flex-wrap: wrap;
-}
-
+/* v3.8: Settings → Sections and order – a choice of three: off, icon, section */
 .module-choice {
   display: inline-flex;
   padding: 2px;

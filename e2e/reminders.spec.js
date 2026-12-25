@@ -27,8 +27,8 @@ async function taskWithReminder(user, title, remindAt, channels) {
 test('TS-N1 notification settings are saved and apply everywhere', async ({ page }) => {
   const user = await createUser('settings')
   await openSignedIn(page, user, '/#/settings')
-  await expect(page.getByRole('heading', { name: 'Reminders' })).toBeVisible()
   await openSettingsSection(page, 'Reminders')
+  await expect(page.getByRole('heading', { name: 'Reminders' })).toBeVisible()
 
   await page.getByRole('button', { name: 'In-app pop-ups' }).click()
   await page.getByRole('button', { name: 'Email', exact: true }).click()
