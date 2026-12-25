@@ -10,14 +10,16 @@ import { useInAppReminders, usePushOnThisDevice, useReminders } from './features
 import BriefWindow from './features/briefs/BriefWindow.jsx'
 import { BRIEFS, briefTitle, iconShown, isNew } from './features/briefs/briefs.js'
 import { useBriefs } from './features/briefs/useBriefs.js'
-import GarminWindow from './features/garmin/GarminWindow.jsx'
 import { useGarmin } from './features/garmin/useGarmin.js'
 import { usePortfolio } from './features/portfolio/usePortfolio.js'
 import ServerWindow from './features/servers/ServerWindow.jsx'
 import { serverStatus, worstTone } from './features/servers/serverStatus.js'
 import { useServers } from './features/servers/useServers.js'
 import { useCalendars } from './features/calendar/useCalendars.js'
-import { garminDisplay, ibkrShown, serverShown } from './features/settings/modules.js'
+import HeaderTools from './features/sections/HeaderTools.jsx'
+import SectionContent from './features/sections/SectionContent.jsx'
+import SectionsPage from './features/sections/SectionsPage.jsx'
+import { iconSections, SECTIONS, sectionDisplay, serverShown } from './features/sections/sections.js'
 import SettingsView from './features/settings/SettingsView.jsx'
 import ListsView from './features/todos/ListsView.jsx'
 import ListView from './features/todos/ListView.jsx'
@@ -26,8 +28,6 @@ import './features/todos/todos.css'
 import { isOpen } from './features/todos/smartLists.js'
 import { useTodos } from './features/todos/useTodos.js'
 import { useSettings, useTimeZoneSetting } from './features/settings/useSettings.js'
-import DawnView from './features/dawn/DawnView.jsx'
-import WhatsUpPage from './features/whatsup/WhatsUpPage.jsx'
 import DataProvider from './shared/data/DataProvider.jsx'
 import { useOnline, useTable } from './shared/data/hooks.js'
 import { isConfigured } from './shared/data/supabaseClient.js'
@@ -72,8 +72,12 @@ function SignedInApp({ user }) {
   const reminders = useReminders(user.id)
   const { settings, update: updateSettings } = useSettings(user.id)
   const pushOnThisDevice = usePushOnThisDevice(useTable('push_subscriptions').rows)
-  // v3.6: the window opened from an icon ('garmin', 'ibkr', 'jobs', 'world'; v3.8: 'server'), or null
+  // The window opened from a header icon, or null: 'server', 'brief:jobs' …
+  // or 'section:habits' … (v4.3)
   const [panel, setPanel] = useState(null)
+  // coming back from Settings, no window is open; coming back from a task
+  // opened in the ToDo's window, it still is
+  if (route.view === 'settings' && panel) setPanel(null)
   useTimeZoneSetting(user.id)
   useInAppReminders({
     reminders: reminders.reminders,
@@ -90,30 +94,42 @@ function SignedInApp({ user }) {
 
   const isTab = ['today', 'dawn', 'lists'].includes(route.view)
   const tabView = isTab ? route.view : 'today'
-  // v3.6: header icons before the gear, on the three main pages only (owner);
-  // a brief switched off in Settings has no icon. The amber dot: today's
-  // brief not opened yet today. v3.9: its icon can be hidden while it runs,
-  // and it carries the brief's own name (Settings → Daily briefs).
-  const briefButton = (kind, className) =>
-    iconShown(settings, kind) && (
-      <ToolButton key={kind} icon={BRIEFS[kind].icon} label={briefTitle(settings, kind)} dot={isNew(briefs.byKind[kind], today)} onClick={() => setPanel(kind)} className={className} />
-    )
-  // v3.8 (Settings → Modules): the Garmin icon only in its "icon" form; with
-  // the IBKR card hidden, the IBKR brief's icon moves to the header.
-  // v3.8: server health – the dot shows the worst server (green, amber, red)
+  // Header icons before the gear, on the three main pages only (owner,
+  // v3.6): server health (its dot shows the worst server), the sections shown
+  // as icons (v4.3), the briefs. The amber dot: today's brief not opened yet.
+  // The IBKR brief sits on the IBKR card – without that card, in the header.
   const serverTone = worstTone(servers.servers.map((server) => serverStatus(server, servers.latest.get(server.id), now).tone))
   const SERVER_SPOKEN = { ok: 'all healthy', warn: 'needs a look', down: 'no report', none: null }
-  const tools = (
-    <>
-      {serverShown(settings) && (
-        <ToolButton icon="server" label="Servers" tone={serverTone === 'none' ? null : serverTone} status={SERVER_SPOKEN[serverTone]} onClick={() => setPanel('server')} />
-      )}
-      {garminDisplay(settings) === 'icon' && <ToolButton icon="run" label="Garmin" onClick={() => setPanel('garmin')} />}
-      {!ibkrShown(settings) && briefButton('ibkr')}
-      {briefButton('jobs')}
-      {briefButton('world')}
-    </>
-  )
+  const briefTool = (kind) => ({ id: `brief:${kind}`, icon: BRIEFS[kind].icon, label: briefTitle(settings, kind), dot: isNew(briefs.byKind[kind], today) })
+  const briefOnCard = sectionDisplay(settings, 'ibkr') === 'section'
+  const tools = [
+    ...(serverShown(settings) ? [{ id: 'server', icon: 'server', label: 'Servers', tone: serverTone === 'none' ? null : serverTone, status: SERVER_SPOKEN[serverTone] }] : []),
+    ...iconSections(settings).map((id) => ({ id: `section:${id}`, icon: SECTIONS[id].icon, label: SECTIONS[id].name })),
+    ...['ibkr', 'jobs', 'world'].filter((kind) => iconShown(settings, kind) && !(kind === 'ibkr' && briefOnCard)).map(briefTool),
+  ]
+  const [panelType, panelId] = (panel ?? '').split(':')
+  const closePanel = () => setPanel(null)
+
+  function briefButton() {
+    if (!iconShown(settings, 'ibkr')) return null
+    const { id, ...tool } = briefTool('ibkr')
+    return <ToolButton {...tool} onClick={() => setPanel(id)} className="section-icon-button" />
+  }
+
+  // everything a section needs, whichever page or window shows it
+  const data = {
+    portfolio,
+    garmin,
+    habits,
+    todos,
+    shopping,
+    calendars,
+    settings,
+    today,
+    pushOnThisDevice,
+    reminderText: reminders.reminderText,
+    briefButton: briefButton(),
+  }
 
   return (
     <main className="app">
@@ -129,33 +145,17 @@ function SignedInApp({ user }) {
             today={today}
             view={tabView}
             openTasks={todos.tasks.filter(isOpen).length}
-            tools={tools}
+            tools={<HeaderTools tools={tools} onOpen={setPanel} />}
           />
           {/* key: a new page fades in (it never moves – design v3 §2.1) */}
           <div key={tabView} id="view-panel" role="tabpanel" aria-labelledby={`tab-${tabView}`} className="view-panel">
-            {tabView === 'today' && (
-              <WhatsUpPage
-                portfolio={portfolio}
-                garmin={garmin}
-                briefButton={briefButton('ibkr', 'section-icon-button')}
-                habits={habits}
-                todos={todos}
-                shopping={shopping}
-                today={today}
-                reminderText={reminders.reminderText}
-                settings={settings}
-                pushOnThisDevice={pushOnThisDevice}
-              />
-            )}
-            {tabView === 'dawn' && (
-              <DawnView todos={todos} calendars={calendars} settings={settings} today={today} reminderText={reminders.reminderText} />
-            )}
+            {tabView !== 'lists' && <SectionsPage page={tabView} data={data} />}
             {tabView === 'lists' && <ListsView todos={todos} today={today} />}
           </div>
-          {panel === 'garmin' && <GarminWindow garmin={garmin} today={today} onClose={() => setPanel(null)} />}
-          {panel === 'server' && <ServerWindow servers={servers} onClose={() => setPanel(null)} />}
-          {panel in BRIEFS && (
-            <BriefWindow kind={panel} title={briefTitle(settings, panel)} brief={briefs.byKind[panel]} today={today} onSeen={briefs.markSeen} onClose={() => setPanel(null)} />
+          {panelType === 'section' && <SectionContent id={panelId} data={data} onClose={closePanel} />}
+          {panelType === 'server' && <ServerWindow servers={servers} onClose={closePanel} />}
+          {panelType === 'brief' && (
+            <BriefWindow kind={panelId} title={briefTitle(settings, panelId)} brief={briefs.byKind[panelId]} today={today} onSeen={briefs.markSeen} onClose={closePanel} />
           )}
         </>
       ) : (

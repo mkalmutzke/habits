@@ -1,11 +1,5 @@
 /* Dawn page (v3.8; the Week page until then, design v3.3 §3.4): Due & overdue. */
 
-.dawn-page {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
 /* ---- Due & overdue ---------------------------------------------------- */
 .due-overdue {
   color: var(--coral);

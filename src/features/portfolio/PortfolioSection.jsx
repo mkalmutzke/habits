@@ -12,7 +12,7 @@ import './portfolio.css'
 // Amounts are hidden at every app start on every device; the eye shows them
 // until the app is closed (owner D4). Percentages always show.
 // v3.6: `briefButton` (the morning brief's newspaper icon) sits before the eye.
-function PortfolioSection({ portfolio, today, briefButton = null }) {
+function PortfolioSection({ portfolio, today, briefButton = null, onClose = null }) {
   const section = useSectionOpen('ibkr')
   const [showAmounts, setShowAmounts] = useSectionOpen('ibkr-amounts')
   const { current, loading } = portfolio
@@ -21,6 +21,7 @@ function PortfolioSection({ portfolio, today, briefButton = null }) {
 
   return (
     <CollapsibleSection
+      onClose={onClose}
       state={section}
       className="portfolio-section"
       title="IBKR"

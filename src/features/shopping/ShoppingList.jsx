@@ -16,7 +16,7 @@ import './shopping.css'
 // with Undo. v3.3 (R4): a foldable card like Habits, open at app start,
 // with "n to buy" in the header and "Clear ticked" at the bottom.
 // v3.8 (owner): on What's up?, folded at every app start.
-function ShoppingList({ shopping }) {
+function ShoppingList({ shopping, onClose = null }) {
   const online = useOnline()
   const { items, addItem, toggleItem, renameItem, clearTicked, restoreItems } = shopping
   const toast = useToast()
@@ -52,6 +52,7 @@ function ShoppingList({ shopping }) {
 
   return (
     <CollapsibleSection
+      onClose={onClose}
       state={section}
       className="shopping"
       title="Shopping"
@@ -77,7 +78,12 @@ function ShoppingList({ shopping }) {
             autoFocus
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={(event) => event.key === 'Escape' && setAdding(false)}
+            onKeyDown={(event) => {
+              if (event.key !== 'Escape') return
+              // only this field closes, not the window around it (v4.3)
+              event.preventDefault()
+              setAdding(false)
+            }}
             placeholder="e.g. Oat milk"
             aria-label="New item"
             maxLength={200}

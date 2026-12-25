@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import Icon from './Icon.jsx'
+import Modal from './Modal.jsx'
 import './CollapsibleSection.css'
 
 // A foldable card (design v3.3 §3.1): the whole header bar – title, summary
@@ -8,10 +9,20 @@ import './CollapsibleSection.css'
 // on What's up? and for Habits, Due & overdue and Shopping on Week.
 // `state` is what `useSectionOpen` returns; `alwaysOpen` keeps the card open
 // (e.g. the habit welcome card) and hides the chevron.
-function CollapsibleSection({ state, title, summary, actions, alwaysOpen = false, className = '', children }) {
+// v4.3 (owner): with `onClose` the same content opens as a window instead of a
+// card (a section shown as a header icon): title, summary and buttons on top.
+function CollapsibleSection({ state, title, summary, actions, alwaysOpen = false, className = '', onClose = null, children }) {
   const [open, setOpen] = state
   const id = useId()
   const isOpen = open || alwaysOpen
+
+  if (onClose) {
+    return (
+      <Modal open wide className={`section-window ${className}`.trim()} onClose={onClose} title={title} subtitle={summary} headerActions={actions}>
+        <div className="card-section-body section-window-body">{children}</div>
+      </Modal>
+    )
+  }
 
   return (
     <section className={`card-section ${isOpen ? 'open' : ''} ${className}`.trim()} aria-labelledby={`${id}-title`}>

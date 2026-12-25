@@ -16,7 +16,7 @@ import CalendarSettings from '../calendar/CalendarSettings.jsx'
 import TriliumWidgetsSettings from '../triliumWidgets/TriliumWidgetsSettings.jsx'
 import ServerSettings from '../servers/ServerSettings.jsx'
 import ModuleSettings from './ModuleSettings.jsx'
-import { calendarShown, serverShown } from './modules.js'
+import { sectionDisplay, serverShown } from '../sections/sections.js'
 import HabitGroupSettings from './HabitGroupSettings.jsx'
 import SettingsSection from './SettingsSection.jsx'
 import SwitchRow from './SwitchRow.jsx'
@@ -66,7 +66,7 @@ function SettingsView({ user, settings, update, habits, servers, calendars, chil
 
       <ModuleSettings settings={settings} update={update} />
       {servers && serverShown(settings) && <ServerSettings servers={servers} />}
-      {calendars && calendarShown(settings) && <CalendarSettings calendars={calendars} />}
+      {calendars && sectionDisplay(settings, 'calendar') !== 'off' && <CalendarSettings calendars={calendars} />}
 
       {habits && <HabitGroupSettings habits={habits} settings={settings} update={update} />}
       <HabitBreakSettings settings={settings} update={update} />

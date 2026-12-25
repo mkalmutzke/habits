@@ -73,6 +73,17 @@ const ICONS = {
       <path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6" />
     </>
   ),
+  // v4.3: section icons, and the header's More button
+  chart: <path d="M4 4v16h16M7.5 15l3.5-4.5 3 2.5 5-6.5" />,
+  habit: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M8 12.3l2.8 2.8L16 9.5" />
+    </>
+  ),
+  cart: <path d="M3 4h2.5l2.3 11h10L20 7.5H6.3M9 19.5v.01M16.5 19.5v.01" />,
+  todos: <path d="M4 6.5L5.5 8 8 5M4 13l1.5 1.5L8 11.5M4 19.5L5.5 21 8 18M12 6.5h8M12 13h8M12 19.5h8" />,
+  more: <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="2.6" />,
   copy: (
     <>
       <rect x="9" y="9" width="12" height="12" rx="2" />

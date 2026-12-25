@@ -1874,3 +1874,44 @@ npx playwright test --trace off   # the whole suite, all four parts
 **Result:** Settings → About shows "Version 4.2.0". Live after the release steps above.
 **Issues & fixes:** None.
 **Commit:** `chore: version 4.2.0`
+
+### Step 64 – Every section can be off, an icon or a card
+**Date:** 2026-12-25 20:40
+**Request:** Owner: "Make the sections IBKR, Habits, Calendar, Shopping and ToDos configurable as the garmin section" – first part of v4.3, after the owner approved the designs of all four parts.
+**Why:** Until now only Garmin could be switched between off, an icon in the header and a card. Now six sections have the same choice. An icon opens a window with exactly the same content and buttons as the card, because both are drawn by the same component. Decisions:
+- **"Due & overdue" always stays a card** – it wasn't on the owner's list.
+- **At most five icons before the gear.** More don't fit on a phone, so the fifth place becomes "More" (…), a window that lists the rest.
+- **What's up? and Dawn now share one page component** that draws "the sections of this page". The next step (own order) needs that. The gap between cards is now the same on both pages.
+- **The start values are what the app showed before**, so nothing changes until a choice is made.
+
+**Commands run:**
+```bash
+npm ci
+npm run dev:push-keys
+dockerd &                # the database's containers need Docker
+npm run db:start
+npm run db:reset
+npm run lint && npm test && npm run build
+npx playwright test --trace off   # the whole suite, in four parallel parts
+```
+Database tests: every file in `supabase/tests/database` with `psql` inside the local database container.
+
+**Files changed:**
+- `supabase/migrations/20261226100000_v4_3_sections.sql` – created: allows "icon" for IBKR and Calendar; new settings for Habits, Shopping and ToDo's. Only on the local test database so far.
+- `src/features/sections/` – created: `sections.js` (the list of sections and the rules, was `settings/modules.js`), `SectionContent.jsx` (one section as card or window), `SectionsPage.jsx` (replaces `WhatsUpPage.jsx`), `HeaderTools.jsx` (header icons and More), `sections.css`, and tests.
+- `src/features/whatsup/WhatsUpPage.jsx`, `src/features/dawn/DawnView.jsx`, `src/features/settings/modules.js` – deleted: replaced by the files above.
+- `src/App.jsx` – modified: uses the new parts; coming back from Settings leaves no window open.
+- `src/shared/ui/CollapsibleSection.jsx` / `.css` – modified: can show its content as a window.
+- `src/shared/ui/topDialog.js`, `TopLayer.jsx`, `TopLayer.test.jsx` – created; `Modal.jsx`, `ToastProvider.jsx` – modified: messages show inside an open window (see Issues).
+- `src/features/habits/HabitSection.jsx`, `portfolio/PortfolioSection.jsx`, `calendar/CalendarSection.jsx`, `shopping/ShoppingList.jsx`, `shopping/ShoppingItem.jsx`, `whatsup/TodoSection.jsx`, `dawn/DueSection.jsx`, `whatsup/whatsup.css`, `dawn/dawn.css` – modified: work as a window too.
+- `src/features/settings/ModuleSettings.jsx` (+ test), `SettingsView.jsx`, `useSettings.js`, `src/shared/ui/Icon.jsx`, `src/embed/stats/StatsPage.jsx`, `src/features/about/databaseTables.js`, `README.md` – modified: the new choices, icons and descriptions.
+- `supabase/tests/database/16_modules.test.sql`, `e2e/modules.spec.js` – modified: tests for the new choices.
+
+**Result:** Settings → Modules lists all sections with Off / Icon / Section. Try it with `npm run dev`: set Shopping to Icon and tap the cart at the top.
+**Issues & fixes:**
+- While a window is open, the browser blocks everything outside it – so "Undo" after clearing the shopping list couldn't be tapped. Messages (and the confetti) are now drawn inside the open window.
+- Esc while typing a new item would have closed the whole window; now it only closes the field.
+- For a moment after a reload the Habits card opened with "none yet" before the habits had loaded (one test failed on it now and then). It now waits for the data.
+- `e2e/dawn.spec.js`, `e2e/habits.spec.js`, `e2e/servers.spec.js` – modified: messages inside a window have their own "Close message" button and status line, so the tests now say exactly which one they mean.
+- The cloud container couldn't download the database images: the download address had to be allowed in the cloud environment (approved by the owner, new environment "habits").
+**Commit:** `feat: every section can be off, an icon or a card`

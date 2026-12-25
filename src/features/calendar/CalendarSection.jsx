@@ -11,7 +11,7 @@ import './calendar.css'
 // user's calendars (Settings → Calendars), each in its colour. Open at app
 // start; Refresh reads the calendars now (they are also read every 15
 // minutes). Read-only: events are changed in the calendar app itself.
-function CalendarSection({ calendars, today }) {
+function CalendarSection({ calendars, today, onClose = null }) {
   const online = useOnline()
   const toast = useToast()
   const section = useSectionOpen('calendar', true)
@@ -29,6 +29,7 @@ function CalendarSection({ calendars, today }) {
 
   return (
     <CollapsibleSection
+      onClose={onClose}
       state={section}
       className="calendar-section"
       title="Calendar"

@@ -10,13 +10,14 @@ import { isCompleted, isDeleted, isOpen, sortCompleted } from '../todos/smartLis
 import SourceSwitcher from '../todos/SourceSwitcher.jsx'
 import { describeSource, inSource, resolveSource, sortOpen } from '../todos/sources.js'
 import TaskList from '../todos/TaskList.jsx'
+import './whatsup.css'
 
 // "ToDo's" on What's up? (design v3 §2.3): every open task – not only
 // today's – from the chosen source (All by default, remembered on this
 // device), a small ＋ that opens a new task's details, and the completed
 // tasks folded away. v3.3 (owner, R5): a foldable card like Habits that
 // starts open; the source chip sits on the card's first line.
-function TodoSection({ todos, today, reminderText, showDeleted = true }) {
+function TodoSection({ todos, today, reminderText, showDeleted = true, onClose = null }) {
   const online = useOnline()
   const [stored, setStored] = useState(loadTodoSource)
   const [showCompleted, setShowCompleted] = useState(false)
@@ -36,6 +37,7 @@ function TodoSection({ todos, today, reminderText, showDeleted = true }) {
 
   return (
     <CollapsibleSection
+      onClose={onClose}
       state={section}
       className="todo-section"
       title="ToDo’s"
