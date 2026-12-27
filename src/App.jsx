@@ -25,6 +25,13 @@ import SectionContent from './features/sections/SectionContent.jsx'
 import SectionsPage from './features/sections/SectionsPage.jsx'
 import { HEADER_ROOM, iconSections, SECTIONS, sectionDisplay, serverShown } from './features/sections/sections.js'
 import SettingsView from './features/settings/SettingsView.jsx'
+import BookmarksView from './features/links/BookmarksView.jsx'
+import { sharedLink } from './features/links/links.js'
+import LinksLine from './features/links/LinksLine.jsx'
+import ListsSwitcher from './features/links/ListsSwitcher.jsx'
+import { listsView } from './features/links/listsViews.js'
+import ReadingView from './features/links/ReadingView.jsx'
+import SharedLinkModal from './features/links/SharedLinkModal.jsx'
 import ListsView from './features/todos/ListsView.jsx'
 import ListView from './features/todos/ListView.jsx'
 import TaskDetail from './features/todos/TaskDetail.jsx'
@@ -40,10 +47,16 @@ import { useRoute } from './shared/hooks/useRoute.js'
 import { useNow } from './shared/hooks/useNow.js'
 import { useToday } from './shared/hooks/useToday.js'
 import ToolButton from './shared/ui/ToolButton.jsx'
+import { loadListsView, saveListsView } from './storage/preferences.js'
 import './app.css'
 
 // "How it's built" is only downloaded when it's opened (design v3 §2.6).
 const AboutPage = lazy(() => import('./features/about/AboutPage.jsx'))
+
+// v4.4: a page shared to the app (Share → Habits) arrives in the address. It is
+// read once and taken out of the address, so a reload doesn't ask again.
+const shared = sharedLink(window.location.search)
+if (window.location.search.includes('share_')) window.history.replaceState(null, '', `/${window.location.hash || '#/lists'}`)
 
 // The app shell. Sign-in comes first (the data lives in the cloud);
 // every signed-in user gets their own data layer and device copy (key = user id).
@@ -83,6 +96,9 @@ function SignedInApp({ user }) {
   // coming back from Settings, no window is open; coming back from a task
   // opened in the ToDo's window, it still is
   if (route.view === 'settings' && panel) setPanel(null)
+  // v4.4: ToDo's, Bookmarks or Reading list (each device remembers its choice)
+  const [lists, setLists] = useState(() => listsView(loadListsView()))
+  const [toSave, setToSave] = useState(shared)
   // v4.3: the page whose sections are being arranged; leaving it ends that
   const [arranging, setArranging] = useState(null)
   if (arranging && route.view !== arranging) setArranging(null)
@@ -174,6 +190,18 @@ function SignedInApp({ user }) {
                 <HeaderTools tools={tools} room={issues.open.length > 0 ? HEADER_ROOM - 1 : HEADER_ROOM} onOpen={setPanel} />
               </>
             }
+            line={tabView === 'lists' && lists !== 'todos' ? <LinksLine view={lists} /> : null}
+            switcher={
+              tabView === 'lists' && (
+                <ListsSwitcher
+                  value={lists}
+                  onChange={(view) => {
+                    setLists(view)
+                    saveListsView(view)
+                  }}
+                />
+              )
+            }
             onDone={arranging ? () => setArranging(null) : null}
           />
           {serverDown}
@@ -182,7 +210,9 @@ function SignedInApp({ user }) {
             {tabView !== 'lists' && (
               <SectionsPage page={tabView} data={data} update={updateSettings} arranging={arranging === tabView} onArrange={() => setArranging(tabView)} />
             )}
-            {tabView === 'lists' && <ListsView todos={todos} today={today} />}
+            {tabView === 'lists' && lists === 'todos' && <ListsView todos={todos} today={today} />}
+            {tabView === 'lists' && lists === 'bookmarks' && <BookmarksView userId={user.id} />}
+            {tabView === 'lists' && lists === 'reading' && <ReadingView userId={user.id} />}
           </div>
           {panelType === 'section' && <SectionContent id={panelId} data={data} onClose={closePanel} />}
           {panelType === 'server' && <ServerWindow servers={servers} onClose={closePanel} />}
@@ -237,6 +267,7 @@ function SignedInApp({ user }) {
           )}
         </>
       )}
+      {toSave && <SharedLinkModal userId={user.id} link={toSave} onClose={() => setToSave(null)} />}
       {showIssues && <IssuesWindow issues={issues} onRetry={retryIssue} onClose={() => setShowIssues(false)} />}
     </main>
   )

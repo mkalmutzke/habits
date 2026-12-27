@@ -2336,3 +2336,29 @@ git push -u origin claude/epic-archimedes-6boy54
 **Result:** A more compact mockup "Saving a page". Nothing in the app changes yet.
 **Issues & fixes:** None.
 **Commit:** `docs: save options side by side in the extension design (Step 77)`
+
+### Step 78 – v4.4: bookmarks and reading list in the app
+**Date:** 2026-12-28 00:20
+**Request:** Owner: the design and the mockups are fine, go ahead with the implementation.
+**Why:** The browser extension (Step 80) needs a place where bookmarks and the reading list live. Decisions: the page *Lists* gets a dropdown – ToDo’s (as before), Bookmarks, Reading list. Bookmarks keep Brave's three places (bar, other, mobile) and its folders. The extension reads both lists in one answer with a **revision** (a counter that goes up with every change) and sends all its changes in one go; if somebody changed something in between, the database refuses and the extension works it out again. So two browsers can't overwrite each other. Deleted items stay restorable for 30 days. From now on: one branch and one draft pull request for the whole version (owner), `CLAUDE.md` says so.
+
+**Commands run:**
+```bash
+npm run db:reset                 # local test database only: applies the new migration
+npx vitest run && npx oxlint
+npx playwright test links --project=phone --trace off
+git add <the files below>
+git commit
+```
+
+**Files changed:**
+- `supabase/migrations/20261228100000_v4_4_bookmarks.sql` – created: tables `bookmarks`, `reading_items`, `link_revisions`, their access rules and functions.
+- `supabase/tests/database/27_bookmarks.test.sql` – created: 36 database tests.
+- `src/features/links/` – created: both pages, add/edit windows, search, deleted items, saving from the phone's Share menu.
+- `src/shared/hooks/useMenu.js` – created: the small-menu behaviour, now shared; `src/features/todos/SourceSwitcher.jsx` uses it too.
+- `src/App.jsx`, `src/AppHeader.jsx`, `src/storage/preferences.js`, `src/shared/data/*`, `src/shared/ui/Icon.jsx`, `src/features/about/databaseTables.js`, `vite.config.js` – modified: the dropdown, live updates, icons, the Share menu entry.
+- `e2e/links.spec.js` – created: browser tests. `CLAUDE.md` – modified: the new way of working.
+
+**Result:** Lists → dropdown → Bookmarks or Reading list. On the phone, Share → Habits saves a page. The order is changed with *Move up / Move down* in the edit window, not by dragging. The cloud databases don't have the new tables yet.
+**Issues & fixes:** The dropdown made the header 10 pixels taller, so the page jumped when switching tabs (found by an existing test) – it no longer adds height.
+**Commit:** `feat: bookmarks and reading list on the Lists page (Step 78)`

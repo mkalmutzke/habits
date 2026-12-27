@@ -12,3 +12,14 @@ export function loadTodoSource() {
 export function saveTodoSource(source) {
   writeItem(TODO_SOURCE_KEY, source)
 }
+
+// v4.4: what the Lists page shows on this device (features/links/listsViews.js).
+const LISTS_VIEW_KEY = 'habits.lists.view'
+
+export function loadListsView() {
+  return readItem(LISTS_VIEW_KEY)
+}
+
+export function saveListsView(view) {
+  writeItem(LISTS_VIEW_KEY, view)
+}

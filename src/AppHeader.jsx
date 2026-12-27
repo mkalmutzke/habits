@@ -57,13 +57,15 @@ export function TabDock({ view }) {
 // page and nothing below it moves when you switch tabs. It stays on top
 // while the page scrolls. v4.3: `onDone` – the sections of the page are being
 // arranged; the title says so and Done ends it.
-function AppHeader({ today, view, openTasks = 0, tools = null, onDone = null }) {
+// v4.4: `line` replaces the small line, `switcher` sits next to the title.
+function AppHeader({ today, view, openTasks = 0, tools = null, onDone = null, line = null, switcher = null }) {
   return (
     <header className="app-header">
       <TopBar tools={tools} />
-      <p className="eyebrow header-line">{headerLine(view, today, openTasks)}</p>
+      <p className="eyebrow header-line">{line ?? headerLine(view, today, openTasks)}</p>
       <div className="title-row">
         <h1 className="view-title">{onDone ? 'Arrange' : TITLES[view]}</h1>
+        {switcher}
         {onDone && (
           <button type="button" className="button-primary header-done" onClick={onDone}>
             Done
