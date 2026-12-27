@@ -2317,3 +2317,22 @@ git push -u origin claude/epic-archimedes-6boy54
 **Result:** The mockup "Saving a page" opens with Bookmarks chosen. Nothing in the app changes yet.
 **Issues & fixes:** None.
 **Commit:** `docs: preselect Bookmarks in the save window (Step 76)`
+
+### Step 77 – Mockup change: smaller options, side by side, when saving a page
+**Date:** 2026-12-27 23:44
+**Request:** Owner (comment on the mockups): make the two options smaller and place them next to each other.
+**Why:** The window gets shorter and is read at a glance. *Bookmarks* is now on the left, because it is the preselected one (Claude's choice, open to change). The small icons in the options are gone; the buttons stay 44 pixels high, so they are still easy to hit.
+
+**Commands run:**
+```bash
+git add BUILD_LOG.md
+git commit                      # message: see below
+git push -u origin claude/epic-archimedes-6boy54
+```
+
+**Files changed:**
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** A more compact mockup "Saving a page". Nothing in the app changes yet.
+**Issues & fixes:** None.
+**Commit:** `docs: save options side by side in the extension design (Step 77)`
