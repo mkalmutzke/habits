@@ -2387,3 +2387,33 @@ git commit
 **Result:** The package has the note Lists with two subnotes. To get them: import the new package, then delete the old "Habits app" folder. Not tested on a real phone yet.
 **Issues & fixes:** Two older tests stored "today" by the database's clock (UTC) and failed between midnight and 01:00 Swiss time – they now use the Swiss day.
 **Commit:** `feat: Trilium note Lists and phone layouts (Step 79)`
+
+### Step 80 – v4.4: the browser extension with two-way sync
+**Date:** 2026-12-28 00:35
+**Request:** Owner: save pages from Brave, import, export, and keep bookmarks bar, folders and reading list the same in every Brave and in Habits – with a visible warning while Brave Sync is on.
+**Why:** An extension can't replace Brave's bookmarks bar, so Brave's own bookmarks are kept in sync instead (owner's choice 3). How it decides: it remembers what both sides had after the last sync, so it can tell "deleted here" from "added there". Both changed the same thing → Habits counts; deleted on one side but changed on the other → it stays; first sync → it only adds. More than 20 deletions, or everything at once → it stops and asks. Only one part of the extension talks to Habits, and it asks Brave for as few rights as possible: it can't read the pages you visit, only the current one when you click. No new package was needed.
+
+**Commands run:**
+```bash
+npm version 4.4.0 --no-git-tag-version
+node extension/build.mjs
+npx oxlint && npx vitest run
+npm run build && npm run check:separation
+npx playwright test --trace off
+git add <the files below>
+git commit
+git push -u origin claude/epic-archimedes-6boy54
+```
+
+**Files changed:**
+- `extension/src/sync/` – created: the sync rules as plain functions, with tests (also 150 random mixes of changes in three browsers).
+- `extension/src/` – created: `brave.js` (Brave's lists), `habits.js` (connection), `engine.js` (one sync), `background.js` (timer, right-click menu, queue while offline), `bookmarksFile.js` (export file), `ui/` (the windows).
+- `extension/build.mjs`, `manifest.js`, `popup.html`, `setup.html` – created: builds the extension and its download before every app build.
+- `src/features/browserExtension/`, `src/features/settings/settingsPages.js`, `SettingsView.jsx` – Settings → Browser extension: download and guide.
+- `src/features/triliumWidgets/triliumWidgets.css` – modified: the steps of both guides show their numbers.
+- `e2e/extension.spec.js` – created: the real extension in two separate browsers. `e2e/settings.spec.js`, `e2e/shell.spec.js`, `AboutPage.test.jsx` – modified: one more page, new version.
+- `package.json`, `package-lock.json` (4.4.0), `playwright.config.js`, `vite.config.js`, `.gitignore`, `README.md`, `docs/NEXT_SESSION.md` – modified.
+
+**Result:** `npm run build`, then load `dist-extension/` in brave://extensions, or use Settings → Browser extension. All unit, database and browser tests pass.
+**Issues & fixes:** Not testable here: real Brave (its reading list and whether it reports that Brave Sync is on) – the owner's trial. A test took the sign-in code of the other browser; it now waits for its own email.
+**Commit:** `feat: browser extension with two-way sync (Step 80)`

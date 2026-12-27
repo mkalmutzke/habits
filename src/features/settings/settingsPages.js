@@ -10,7 +10,7 @@ import { serverStatus, worstTone } from '../servers/serverStatus.js'
 export const SETTINGS_GROUPS = [
   { name: 'Your pages', pages: ['sections', 'habits', 'todos', 'briefs'] },
   { name: 'Notifications', pages: ['reminders', 'status'] },
-  { name: 'Connections', pages: ['calendars', 'servers', 'trilium'] },
+  { name: 'Connections', pages: ['calendars', 'servers', 'trilium', 'browser'] },
   { name: 'App', pages: ['account', 'info'] },
 ]
 
@@ -24,6 +24,7 @@ export const SETTINGS_PAGES = {
   calendars: { name: 'Calendars', icon: 'calendar', intro: 'Read every 15 minutes. Events are changed in the calendar app itself.', words: 'ical google icloud outlook address colour events' },
   servers: { name: 'Servers', icon: 'server', intro: 'Each server reports every 5 minutes.', words: 'agent health limits cpu disk memory token' },
   trilium: { name: 'Trilium widgets', icon: 'note', intro: 'Use the app’s pages inside your Trilium notes.', words: 'notes embed package download' },
+  browser: { name: 'Browser extension', icon: 'puzzle', intro: 'The same bookmarks and reading list in every Brave.', words: 'brave chrome bookmarks reading list sync import export download' },
   account: { name: 'Account and data', icon: 'user', intro: 'Your sign-in and your data.', words: 'email sign out delete' },
   info: { name: 'About', icon: 'info', intro: 'Version and how the app is built.', words: 'version architecture database security' },
 }
@@ -72,6 +73,7 @@ export function settingsStates({ settings, habitGroups, calendars, servers, late
     },
     servers: { text: servers.length === 0 ? 'None yet' : `${count(servers.length, 'server')} · ${SERVER_STATE[tone]}`, problem: tone === 'warn' || tone === 'down' },
     trilium: plain(settings.trilium_widgets ? 'On' : 'Off'),
+    browser: plain('Bookmarks and reading list'),
     account: plain(email),
     info: plain(`Version ${version}`),
   }

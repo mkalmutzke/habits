@@ -30,11 +30,17 @@
   padding-left: 1.4rem;
 }
 
+/* a list item must stay a list item, or its number disappears */
 .widgets-steps li {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
   padding-left: 4px;
+}
+
+.widgets-steps li > * {
+  display: block;
+}
+
+.widgets-steps li > * + * {
+  margin-top: 6px;
 }
 
 .widgets-steps li::marker {
@@ -43,6 +49,6 @@
 }
 
 .widgets-download {
-  align-self: flex-start;
+  width: fit-content;
   text-decoration: none;
 }

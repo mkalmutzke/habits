@@ -4,6 +4,7 @@ import { useWideScreen } from '../../shared/hooks/useWideScreen.js'
 import BackLink from '../../shared/ui/BackLink.jsx'
 import AccountSettings from '../account/AccountSettings.jsx'
 import BriefSettings from '../briefs/BriefSettings.jsx'
+import BrowserExtensionSettings from '../browserExtension/BrowserExtensionSettings.jsx'
 import CalendarSettings from '../calendar/CalendarSettings.jsx'
 import { problemCount } from '../issues/issues.js'
 import StatusSettings from '../issues/StatusSettings.jsx'
@@ -37,6 +38,7 @@ const CONTENT = {
   calendars: ({ calendars }) => <CalendarSettings calendars={calendars} />,
   servers: ({ servers }) => <ServerSettings servers={servers} />,
   trilium: ({ settings, update }) => <TriliumWidgetsSettings settings={settings} update={update} />,
+  browser: () => <BrowserExtensionSettings />,
   account: ({ user }) => <AccountSettings user={user} />,
   info: () => <AboutSettings />,
 }

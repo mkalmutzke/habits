@@ -1,8 +1,10 @@
 # Next session – handoff
 
-*Written 25 December 2026 after Step 70 (v4.3.0 live). Details: [`BUILD_LOG.md`](../BUILD_LOG.md).*
+*Written 28 December 2026 after Step 80 (v4.3.0 live, v4.4.0 in a draft pull request). Details: [`BUILD_LOG.md`](../BUILD_LOG.md).*
 
 ## Where we stopped
+
+- **In work: v4.4.0** (branch `claude/epic-archimedes-6boy54`, draft PR): bookmarks and reading list, Trilium note Lists, browser extension (Steps 78–80). Coded and tested locally. **Still open, in this order:** 1. owner's OK, then the migration `20261228100000_v4_4_bookmarks.sql` on habits-test; 2. owner's trial with the preview's extension "Habits (test)" in real Brave (reading list, does "Bookmarks is still on" show while Brave Sync is on?) and the Trilium phone app; 3. owner's OK, then release: migration on production, merge, tag `v4.4.0`.
 
 - **Live now: v4.3.0** – sections as card, icon or hidden (Step 64), own order by dragging (Step 66), new Settings (Step 67), error notifier (Step 68). Released in Step 70 (PR #51); database and functions are the same on habits-test and production.
 - **Watch for a few days:** Settings → Status and errors. The first scheduled IBKR run and the first check for missing briefs (from 08:30) come the morning after the release. If the notifier gives false warnings, stop it with `select cron.unschedule('check-syncs');` – the syncs themselves keep running.
@@ -25,7 +27,7 @@
 
 ## Working agreements
 
-- One PR per step or per small version; every step in `BUILD_LOG.md`. Decisions are explained in the entry's **Why** (no separate design documents in the repository).
+- One branch and one draft PR per version, one commit per step (owner, v4.4); every step in `BUILD_LOG.md`. Decisions are explained in the entry's **Why** (no separate design documents in the repository).
 - Cloud containers can't log in to Supabase, push tags or open the live site: the owner runs `npx supabase …` on their computer, pushes the tag and checks the live version.
 - **Claude merges its own PRs once all checks are green.** Going live and cloud database changes need the owner's explicit OK.
 - Answer in the owner's language; short status lines during long work.
