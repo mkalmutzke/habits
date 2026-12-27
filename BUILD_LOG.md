@@ -2298,3 +2298,22 @@ git push -u origin claude/epic-archimedes-6boy54
 **Result:** The mockup "Saving a page" can be tried on the canvas: choose, save, undo. Nothing in the app changes yet.
 **Issues & fixes:** The empty radio button first looked filled in on the dark background; fixed on the canvas.
 **Commit:** `docs: simpler save window in the extension design (Step 75)`
+
+### Step 76 – Mockup change: "Bookmarks" is preselected when saving a page
+**Date:** 2026-12-27 23:42
+**Request:** Owner (comment on the mockups): preselect bookmark.
+**Why:** The owner saves bookmarks more directly this way: one click on Save. This replaces Claude's choice in Step 75 (*Reading list* preselected). The folder menu therefore shows at once, with "Bookmarks bar" chosen; it disappears when *Reading list* is picked.
+
+**Commands run:**
+```bash
+git add BUILD_LOG.md
+git commit                      # message: see below
+git push -u origin claude/epic-archimedes-6boy54
+```
+
+**Files changed:**
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** The mockup "Saving a page" opens with Bookmarks chosen. Nothing in the app changes yet.
+**Issues & fixes:** None.
+**Commit:** `docs: preselect Bookmarks in the save window (Step 76)`
