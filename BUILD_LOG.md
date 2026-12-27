@@ -2232,3 +2232,26 @@ git push -u origin claude/epic-archimedes-6boy54
 **Result:** The design now has the warning. Still no code; waiting for the owner's approval.
 **Issues & fixes:** Brave Sync's state for the reading list can't be read by an extension, so that half needs a confirmation by hand.
 **Commit:** `docs: design – warning while Brave Sync is on (Step 72)`
+
+### Step 73 – Mockups for v4.4: Lists page, Trilium and the Brave extension
+**Date:** 2026-12-27 23:30
+**Request:** Owner: the design (Steps 71–72) looks good; make some mockups first.
+**Why:** Seeing the screens before any code makes changes cheap. The mockups use the app's own colours, fonts and shapes. They are on a private canvas, not in the repository: https://claude.ai/artifact/KaVD6HLSmQtYScZbRxRMda
+
+- **App (phone):** the dropdown next to the title "Lists" with Default, Bookmarks and Reading list; these three screens can be clicked.
+- **Trilium:** the note "Lists" on the desktop with both lists side by side, and "Reading list" in the phone app.
+- **Extension:** setup page, warning while Brave Sync is on, saving a page, import and export, preview of the first sync, safety stop for a large deletion.
+
+**Commands run:**
+```bash
+git add BUILD_LOG.md
+git commit                      # message: see below
+git push -u origin claude/epic-archimedes-6boy54
+```
+
+**Files changed:**
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** Eleven screens to review on the canvas. Links and numbers in them are sample data. Nothing in the app changes yet.
+**Issues & fixes:** On the first version the rows of the Default view were squashed and the setup page had empty space; both fixed on the canvas.
+**Commit:** `docs: mockups for lists and the Brave extension (Step 73)`
