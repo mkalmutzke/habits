@@ -2205,3 +2205,30 @@ git push -u origin claude/epic-archimedes-6boy54
 **Result:** A design for the owner to approve. Nothing in the app changes yet.
 **Issues & fixes:** Found while checking: Trilium's Android app shows its pages from `https://localhost`, which the app's framing rule blocks – so today no Habits page can appear there.
 **Commit:** `docs: design for bookmarks, reading list and the Brave extension (Step 71)`
+
+### Step 72 – Design addition: a warning while Brave Sync is on
+**Date:** 2026-12-27 22:40
+**Request:** Owner: after installing the extension, show a visible warning as long as Brave Sync isn't turned off for bookmarks and the reading list.
+**Why:** Two syncs changing the same items could double or lose them. This replaces the one-time hint in the design of Step 71:
+
+**Warning about Brave Sync:**
+- *Bookmarks:* Brave tells extensions whether bookmarks are synced by the browser. While that is on, the extension shows the warning and **the Habits sync of bookmarks stays paused**. The warning goes away by itself once it is turned off, and comes back if it is ever turned on again.
+- *Reading list:* Brave doesn't tell extensions this. The warning therefore stays, and the reading list sync stays paused, until you tick "I turned off Reading list in Brave Sync", once per browser. The extension can't notice if it is turned on again later (known limit).
+- *Where you see it:* a setup page opens right after installing; after that a red "!" on the toolbar button and a red bar at the top of the extension's window, with the steps and a button to Brave's sync settings.
+- Saving, Import and Export to a file still work while the warning shows. Export to this Brave waits, because it changes Brave's lists too.
+
+The bookmarks check was found in the source code of Chromium (the browser Brave is built on); the trial (step 1 of the plan) checks it in real Brave.
+
+**Commands run:**
+```bash
+git add BUILD_LOG.md
+git commit                      # message: see below
+git push -u origin claude/epic-archimedes-6boy54
+```
+
+**Files changed:**
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** The design now has the warning. Still no code; waiting for the owner's approval.
+**Issues & fixes:** Brave Sync's state for the reading list can't be read by an extension, so that half needs a confirmation by hand.
+**Commit:** `docs: design – warning while Brave Sync is on (Step 72)`
