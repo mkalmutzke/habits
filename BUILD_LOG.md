@@ -2274,3 +2274,27 @@ git push -u origin claude/epic-archimedes-6boy54
 **Result:** The dropdown on the Lists page reads ToDo’s, Bookmarks, Reading list on all three phone mockups. Nothing in the app changes yet.
 **Issues & fixes:** None.
 **Commit:** `docs: rename Default to ToDo’s in the lists design (Step 74)`
+
+### Step 75 – Mockup change: a simpler window for saving a page
+**Date:** 2026-12-27 23:40
+**Request:** Owner (comment on the mockups): keep saving a page simple – remove "Read next" and the search bar, and choose between bookmark and reading list with radio buttons.
+**Why:** The window has one job: save this page. This replaces the first paragraph about the extension's window in Step 71:
+
+- Two radio buttons, *Reading list* and *Bookmarks*, then *Save*. *Reading list* is chosen at the start, so the usual case stays one click on Save (Claude's choice, open to change).
+- The folder menu appears only when *Bookmarks* is chosen.
+- No search in the extension; searching happens in Habits and Trilium.
+- The warning window has one button, "Save this page", in place of the two old ones, so saving looks the same everywhere.
+
+**Commands run:**
+```bash
+git add BUILD_LOG.md
+git commit                      # message: see below
+git push -u origin claude/epic-archimedes-6boy54
+```
+
+**Files changed:**
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** The mockup "Saving a page" can be tried on the canvas: choose, save, undo. Nothing in the app changes yet.
+**Issues & fixes:** The empty radio button first looked filled in on the dark background; fixed on the canvas.
+**Commit:** `docs: simpler save window in the extension design (Step 75)`
