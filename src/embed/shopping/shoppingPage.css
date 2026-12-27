@@ -23,3 +23,10 @@
   font-size: 0.8rem;
   color: var(--ink-faint);
 }
+
+/* v4.4: no keyboard and mouse on a phone (hold an item to rename it) */
+@media (hover: none) {
+  .shopping-keys {
+    display: none;
+  }
+}

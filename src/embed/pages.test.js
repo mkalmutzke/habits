@@ -24,6 +24,7 @@ describe('partFromLocation (v4.2)', () => {
     expect(partFromLocation('?page=briefs&part=world', 'briefs')).toBe('world')
     expect(PAGES.briefs.parts).toEqual(['world', 'jobs', 'ibkr'])
     expect(partFromLocation('?page=stats&part=servers', 'stats')).toBe('servers')
+    expect(partFromLocation('?page=lists&part=reading', 'lists')).toBe('reading')
   })
 
   it('whole page without a part, or with one it doesn’t have', () => {

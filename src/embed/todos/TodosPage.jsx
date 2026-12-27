@@ -29,16 +29,22 @@ function TodosPage({ user }) {
   const [middle, setMiddle] = useState({ kind: 'list', id: 'all' })
   if (asked && (asked.kind !== middle.kind || asked.id !== middle.id)) setMiddle(asked)
 
+  // v4.4: on a phone there is room for one column – the last one opened
+  const phoneShows = taskId ? 'detail' : asked ? 'middle' : 'lists'
+
   const today = useToday()
   const todos = useTodos(user.id, today)
   const reminders = useReminders(user.id)
   const { settings } = useSettings(user.id)
 
   return (
-    <div className="todos-desk">
+    <div className="todos-desk" data-phone-shows={phoneShows}>
       <nav className="todos-col todos-lists" aria-label="Lists">
         <a className={middle.kind === 'history' ? 'button-outline history-link active' : 'button-outline history-link'} href="#/history">
           History
+        </a>
+        <a className="button-outline history-link phone-only" href="#/list/all">
+          All tasks
         </a>
         <ListsView todos={todos} today={today} />
       </nav>

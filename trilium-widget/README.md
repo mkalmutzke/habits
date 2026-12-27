@@ -1,4 +1,4 @@
-# Trilium widgets (v4.1, v4.2)
+# Trilium widgets (v4.1, v4.2, v4.4)
 
 Pages of the Habits app shown inside Trilium, reading and writing the Habits
 database directly. Trilium only gets **data**: a folder note "Habits app" with
@@ -11,6 +11,7 @@ one **Web View** note per widget. Nothing in this folder runs inside Trilium.
 | Habits   | `https://habits.mkalmutzke.com/embed.html?page=habits`   |
 | Briefs   | `https://habits.mkalmutzke.com/embed.html?page=briefs` – all briefs as tabs; subnotes World news, Canada jobs, IBKR morning add `&part=world`, `jobs`, `ibkr` |
 | Stats    | `https://habits.mkalmutzke.com/embed.html?page=stats` – Garmin and Servers side by side; subnotes add `&part=garmin`, `servers` |
+| Lists    | `https://habits.mkalmutzke.com/embed.html?page=lists` – bookmarks and reading list (v4.4); subnotes Bookmarks and Reading list add `&part=bookmarks`, `reading` |
 
 ## Files
 
@@ -35,4 +36,11 @@ one **Web View** note per widget. Nothing in this folder runs inside Trilium.
 
 Switched off, every widget only shows "Trilium widgets are switched off".
 The pages may only be shown inside `https://notes.mkalmutzke.com` (and the
-Trilium desktop app); every other page of the app can't be shown in a frame.
+Trilium desktop app, and since v4.4 the Trilium phone app, whose pages come
+from `https://localhost` inside the app); every other page of the app can't be
+shown in a frame.
+
+On a narrow screen (the phone app) the pages show one column at a time.
+
+**New notes after an update:** import the package again, then delete the old
+"Habits app" folder. Nothing is lost – the notes only show the app's pages.

@@ -2362,3 +2362,28 @@ git commit
 **Result:** Lists → dropdown → Bookmarks or Reading list. On the phone, Share → Habits saves a page. The order is changed with *Move up / Move down* in the edit window, not by dragging. The cloud databases don't have the new tables yet.
 **Issues & fixes:** The dropdown made the header 10 pixels taller, so the page jumped when switching tabs (found by an existing test) – it no longer adds height.
 **Commit:** `feat: bookmarks and reading list on the Lists page (Step 78)`
+
+### Step 79 – v4.4: Trilium note "Lists", and all notes usable on the phone
+**Date:** 2026-12-28 00:25
+**Request:** Owner: a new Trilium node Lists with the subnotes Bookmarks and Reading list; all Habits notes usable in the Trilium phone app.
+**Why:** The phone app shows its pages from the address `https://localhost` inside the app, which our security rules refused. That address is now allowed for `embed.html` only – the sign-in is still needed. On a narrow screen the To-Do page put three columns on top of each other; now it shows one at a time.
+
+**Commands run:**
+```bash
+docker run -d --name trilium-test -p 8080:8080 triliumnext/trilium:v0.108.0
+node scripts/trilium-local.mjs
+npm run test:trilium             # imports the package into a real Trilium
+git add <the files below>
+git commit
+```
+
+**Files changed:**
+- `src/embed/lists/` – created: the Lists page for Trilium; `src/embed/pages.js`, `registry.js`, `pages.test.js` – modified: it is known there.
+- `src/embed/todos/*`, `src/embed/briefs/briefsPage.css`, `src/embed/shopping/shoppingPage.css` – modified: narrow screens.
+- `trilium-widget/widgets.json`, `package.test.js`, `README.md` – modified: the new notes.
+- `vercel.json`, `src/vercelHeaders.test.js` – modified: the phone app's address is allowed.
+- `e2e/embed.spec.js` – modified: a narrow To-Do note starts with the lists.
+
+**Result:** The package has the note Lists with two subnotes. To get them: import the new package, then delete the old "Habits app" folder. Not tested on a real phone yet.
+**Issues & fixes:** Two older tests stored "today" by the database's clock (UTC) and failed between midnight and 01:00 Swiss time – they now use the Swiss day.
+**Commit:** `feat: Trilium note Lists and phone layouts (Step 79)`

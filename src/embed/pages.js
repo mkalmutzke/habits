@@ -6,6 +6,8 @@ export const PAGES = {
   shopping: { title: 'Shopping' },
   // v4.2
   habits: { title: 'Habits' },
+  // v4.4: bookmarks and reading list
+  lists: { title: 'Lists', parts: ['bookmarks', 'reading'] },
   // v4.2: a parent note shows every part, a subnote one part (?part=…)
   briefs: { title: 'Briefs', parts: ['world', 'jobs', 'ibkr'] },
   stats: { title: 'Stats', parts: ['garmin', 'servers'] },

@@ -85,6 +85,31 @@
   }
 }
 
+@media (min-width: 641px) {
+  .todos-desk .phone-only {
+    display: none;
+  }
+}
+
+/* v4.4: a phone (the Trilium app) shows one column at a time; the back links
+   lead from one to the other. */
+@media (max-width: 640px) {
+  .todos-desk[data-phone-shows='lists'] > :not(.todos-lists),
+  .todos-desk[data-phone-shows='middle'] > :not(.todos-middle),
+  .todos-desk[data-phone-shows='detail'] > :not(.todos-detail) {
+    display: none;
+  }
+
+  .todos-detail {
+    padding: 0;
+    border: 0;
+  }
+
+  .todos-desk .back-link {
+    display: inline-flex;
+  }
+}
+
 /* The add bar stays under its list here (on a phone it is fixed at the bottom). */
 .todos-desk .bottom-dock {
   position: static;
