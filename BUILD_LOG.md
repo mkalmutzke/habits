@@ -2255,3 +2255,22 @@ git push -u origin claude/epic-archimedes-6boy54
 **Result:** Eleven screens to review on the canvas. Links and numbers in them are sample data. Nothing in the app changes yet.
 **Issues & fixes:** On the first version the rows of the Default view were squashed and the setup page had empty space; both fixed on the canvas.
 **Commit:** `docs: mockups for lists and the Brave extension (Step 73)`
+
+### Step 74 – Mockup change: "Default" is now called "ToDo’s"
+**Date:** 2026-12-27 23:35
+**Request:** Owner (comment on the mockups): rename "Default" to "ToDo's".
+**Why:** The name says what the view shows, and matches the "ToDo’s" section on What's up?. This replaces the name *Default* in the design of Step 71; everything else there stays the same.
+
+**Commands run:**
+```bash
+git add BUILD_LOG.md
+git commit                      # message: see below
+git push -u origin claude/epic-archimedes-6boy54
+```
+
+**Files changed:**
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** The dropdown on the Lists page reads ToDo’s, Bookmarks, Reading list on all three phone mockups. Nothing in the app changes yet.
+**Issues & fixes:** None.
+**Commit:** `docs: rename Default to ToDo’s in the lists design (Step 74)`
