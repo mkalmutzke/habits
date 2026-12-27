@@ -2088,3 +2088,120 @@ gh api -X PUT repos/mkalmutzke/habits/pulls/51/merge -f merge_method=merge      
 **Result:** v4.3.0 is in `main`; Vercel publishes it. In production the calendars, Garmin, IBKR and the reminders ran without an error, the 5-minute check works with real answers, and there are no false warnings. To see it: Settings → Status and errors.
 **Issues & fixes:** On `habits-test` the notifier found a real problem at once: the test project's calendar address gives "404" (nothing there any more). It only concerns the test project; paste a new address there or remove the calendar. The security check shows only known notes: six functions that signed-in users are meant to call, and the switched-off check for leaked passwords.
 **Commit:** `docs: v4.3.0 released (Step 70)`
+
+### Step 71 – Design: bookmarks, reading list and the Brave extension (v4.4)
+**Date:** 2026-12-27 22:20
+**Request:** Owner: a Brave extension that keeps bookmarks and a reading list in sync with Habits, both also editable in the app and in Trilium (desktop and phone). Later messages: no AI sorting; a dropdown on the Lists page; import and export; two-way sync if the bookmarks bar can't be replaced; approach 3 (sync everything); one branch and one merge instead of many pull requests.
+**Why:** This step only fixes the design; no code yet. An extension can't replace Brave's bookmarks bar, so its contents are synced instead. The full design:
+
+Status: waiting for the owner's approval. Points marked (call) were decided by Claude and are open to change.
+
+#### What it is for
+
+One collection of bookmarks and one reading list that belong to the owner, not to a single browser. They are the same in every Brave, and can be changed in the Habits app (phone and desktop) and in Trilium.
+
+**It has failed if** a sync loses or doubles bookmarks, even if everything else works. Safety therefore comes before speed.
+
+**Not included:** AI sorting (removed by the owner), a replacement for Brave's bookmarks bar (extensions can't do that), saved copies of page contents, the Chrome/Brave web store, extensions on the phone.
+
+#### Approaches considered
+
+| | Syncs by itself | Trade-off |
+|---|---|---|
+| 1. The bookmarks bar only | Bar | Other bookmarks and reading list only on demand |
+| 2. One "Habits" folder on the bar | That folder | Safest, but the bar is only partly Habits |
+| **3. Everything (owner's choice)** | Bar, other bookmarks, reading list | Nothing to press, but a mistake spreads furthest, so the safety rules below matter most |
+
+#### The app
+
+- **Lists page:** a dropdown at the top: *Default* (the page as it is today), *Bookmarks*, *Reading list*. The choice changes the whole page. Each device remembers its last choice (call).
+- **Bookmarks:** the same folders as in Brave (Bookmarks bar, Other bookmarks, folders inside folders), with search. Add, edit, move, reorder and delete bookmarks and folders.
+- **Reading list:** Unread and Read, newest first, with search. Add, rename, mark as read or unread, copy to bookmarks, delete.
+- **Recently deleted:** at the bottom of both views. Items can be restored for 30 days, then they are removed for good.
+- Only web addresses (http and https) open from the app. Other entries, such as bookmarklets (small scripts saved as bookmarks) or `brave://` pages, are kept and synced but shown as plain text (call: safety).
+- As everywhere in the app, changes need a connection; offline you can look but not edit.
+
+#### Trilium
+
+- A new note **Lists** with the subnotes **Bookmarks** and **Reading list**. "Lists" shows both next to each other, a subnote shows one.
+- **Phone app:** the Habits pages may today only be shown inside `notes.mkalmutzke.com`. The official Android app shows its pages from its own internal address (`https://localhost`), so that address is allowed too. All existing pages (To-Do, Shopping, Habits, Briefs, Stats) and the new ones get a layout for narrow screens. You sign in once inside the Trilium phone app.
+- Risk: this could only be read in Trilium's source code, not tried. The owner tests it on the phone early, before the layouts are finished. If the app blocks embedded pages in another way, we decide again.
+- After the release the owner imports the widget package again.
+
+#### The Brave extension
+
+**Window behind the toolbar button:** save this page as *Read later* or *Bookmark* (with a folder), search both lists, see the sync status, Import, Export, Settings. There is also a keyboard shortcut and a right-click "Save link to Habits". Saving a page that is already on the reading list doesn't add it twice. Saves made offline are sent later.
+
+**Sign-in:** with the email code, once per browser, as in the app.
+
+**Permissions:** bookmarks, reading list, its own storage, a timer, the right-click menu, the current tab when you click the button, and the Habits server. It can't read the pages you visit.
+
+**Sync, for each browser:**
+- A switch "Keep this Brave in sync". You turn it on after signing in; the window first shows what will happen ("120 from this Brave, 85 from Habits, 40 the same").
+- Changes made in Brave reach Habits within seconds. Changes made elsewhere reach Brave within about a minute, because Brave puts extensions to sleep and a timer wakes them.
+- Brave Sync must have *Bookmarks* and *Reading list* turned off, otherwise two syncs change the same items. The extension says so during setup.
+
+**Import and Export:**
+- *Import from this Brave:* adds what Habits doesn't have yet. Works in any number of browsers.
+- *Export to this Brave:* adds and updates. Before removing items that exist only in Brave, it shows them and asks.
+- *Export to a file:* the standard bookmarks HTML file that other browsers can import. The reading list is a folder in it.
+- With sync on, the first two are rarely needed; they are the way to work in a browser where sync stays off.
+
+**Installing:** Settings → Browser extension offers a ZIP file and a short guide. Unpack it, open `brave://extensions`, turn on developer mode, choose "Load unpacked". To update, replace the files in the same folder and press reload.
+
+#### Safety rules of the sync
+
+1. **The first sync only merges.** It never deletes. The same address in the same folder counts as one bookmark; the same address in two folders stays two.
+2. **The extension remembers the last synced state** and compares both sides with it, so it knows a deletion from an addition and doesn't react to its own changes.
+3. **Changed on both sides:** the version in Habits wins. **Deleted on one side, changed on the other:** the item stays.
+4. **Brake:** if one sync would delete more than 20 items, on either side, it stops, shows the list and asks (call: 20).
+5. **An empty or failed answer never counts as "everything was deleted".** A sync only starts once the complete list has been loaded.
+6. **A backup first:** before the first sync and before every confirmed large deletion, the extension offers the HTML file as a backup.
+7. **After a long break** (a browser that wasn't used for more than 30 days), a complete comparison runs, so old deleted items don't come back.
+
+#### For the builder
+
+- Two tables: bookmarks (a tree: folder or link, parent, area bar/other/mobile, title, address, position, deleted time) and reading items (address unique per user, title, read time, deleted time). Same rules as the other tables: own rows only, explicit grants, additive migration. A folder and its contents are deleted and restored together.
+- Bookmark ids differ in every browser: each extension keeps its own list "Brave id ↔ Habits id".
+- Folders can be found by Brave's folder type, never by name (names depend on the language).
+- More than 1000 rows must load completely (the server returns 1000 at a time).
+- An import writes in batches and sends one live message per batch, not one per bookmark.
+- The merge rules are plain functions without browser code, with tests for every safety rule.
+- The extension lives in its own folder in this repository and is built with the app, as the Trilium package is. A test version talks to `habits-test`, the released one to production.
+- Automatic test: Chromium with the extension in two separate profiles, syncing through the local database.
+
+#### How it is built: one branch, one merge
+
+- **A branch, not a fork.** A fork is a second copy of the whole repository, meant for people without write access. A branch gives the same separation without that extra work.
+- Everything is built on `claude/epic-archimedes-6boy54`. `main`, and so the live app, stays unchanged until the end.
+- **One draft pull request** into `main`, opened with the first code. The automatic checks then run on every push, but nothing can be merged by accident. **One merge** at the end.
+- One commit per step with its build-log entry, so the history can still be followed and one step can be undone.
+- Changes that reach `main` in the meantime are merged into the branch regularly.
+- The trade-off: one large pull request is harder to review than five small ones. The test points below make up for that.
+- `CLAUDE.md` currently asks for one pull request per step; that line changes with the first code commit.
+
+| Step | What | The owner tests |
+|---|---|---|
+| 1 | Short trial: reading list and bookmarks in real Brave, a Habits page in the Trilium phone app | both, on their own devices |
+| 2 | Tables, Lists page with dropdown | the preview |
+| 3 | Trilium notes and phone layouts | Trilium on desktop and phone |
+| 4 | Extension: sign-in, saving, import, export | one Brave |
+| 5 | Two-way sync with the safety rules | two Braves, with a backup, against `habits-test` |
+| 6 | Sharing from the phone: Share → Habits | phone |
+| 7 | Release: database first, then the app | the live app |
+
+Changes to `habits-test`, to production and the final merge each need the owner's OK.
+
+**Commands run:**
+```bash
+git add BUILD_LOG.md
+git commit                      # message: see below
+git push -u origin claude/epic-archimedes-6boy54
+```
+
+**Files changed:**
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** A design for the owner to approve. Nothing in the app changes yet.
+**Issues & fixes:** Found while checking: Trilium's Android app shows its pages from `https://localhost`, which the app's framing rule blocks – so today no Habits page can appear there.
+**Commit:** `docs: design for bookmarks, reading list and the Brave extension (Step 71)`
