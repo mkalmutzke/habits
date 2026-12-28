@@ -2561,3 +2561,27 @@ gh api -X PUT repos/mkalmutzke/habits/pulls/54/merge -f merge_method=merge      
 **Result:** The merge puts v4.4.0 into `main`, and Vercel publishes it. On production the trial run worked: an outdated change was refused and two bridges saw each other. To see it: Lists → the menu at the top; Settings → Browser extension.
 **Issues & fixes:** None. The security check shows only known notes: ten functions that signed-in users are meant to call, and the switched-off check for leaked passwords.
 **Commit:** `docs: v4.4.0 released (Step 85)`
+
+### Step 86 – Session handoff
+**Date:** 2026-12-28 12:35
+**Request:** Owner: "Update looks good, wrap it up."
+**Why:** The next session starts from the files in the repository, so they must say how things stand now.
+
+**Commands run:**
+```bash
+git fetch --prune origin
+git checkout -B claude/epic-archimedes-6boy54 origin/main   # the old branch was merged, start again from main
+gh api "repos/mkalmutzke/habits/pulls?state=open"           # open PRs: #53 and #12
+git ls-remote --tags origin                                 # v4.4.0 is there, on the merge commit
+git add BUILD_LOG.md docs/NEXT_SESSION.md
+git commit
+git push -u origin claude/epic-archimedes-6boy54            # then a PR into main, merged when all checks are green
+```
+
+**Files changed:**
+- `docs/NEXT_SESSION.md` – modified: v4.4.0 is live and tagged, what to ask and watch, open PRs, new tooling notes.
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** v4.4.0 is live, nothing is half-done. The next session can start from `docs/NEXT_SESSION.md`.
+**Issues & fixes:** None. Found: the check "Lint, unit tests, build, audit" fails on PR #53 (automatic package updates) – not looked into yet.
+**Commit:** `docs: session handoff (Step 86)`

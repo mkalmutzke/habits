@@ -1,16 +1,17 @@
 # Next session – handoff
 
-*Written 28 December 2026 after Step 85 (v4.4.0 released). Details: [`BUILD_LOG.md`](../BUILD_LOG.md).*
+*Written 28 December 2026 after Step 86 (v4.4.0 live, session closed). Details: [`BUILD_LOG.md`](../BUILD_LOG.md).*
 
 ## Where we stopped
 
 - **Live now: v4.4.0** (Steps 78–85, PR #54) – Lists → Bookmarks and Reading list, Trilium note Lists, browser extension with two-way sync and the bridge. The database is the same on habits-test and production.
-- **Owner still has to do for v4.4.0:** push the tag `v4.4.0`; replace the extension "Habits (test)" by the one from the live app; import the Trilium package again and delete the old "Habits app" folder there; try Share → Habits on Android and the notes in the Trilium phone app. Not confirmed yet in real use: whether Brave reports Brave Sync to the extension ("Synced through …" on a second computer), and whether the reading list reaches the phone.
+- **Owner, 28 Dec: "Update looks good".** Tag `v4.4.0` is pushed, PR #54 merged, nothing half-done. Not confirmed one by one, so ask at the start of the next session: is the live extension installed (instead of "Habits (test)") and one bridge set up; is the new Trilium package imported and the old "Habits app" folder deleted; do Share → Habits on Android and the Trilium phone app work?
+- **Watch in real use (bridge):** a second computer with Brave Sync on must say "Synced through …". If it says "Syncs with Habits", Brave doesn't report Brave Sync to the extension and bookmarks could double → switch the sync off there and fix `extension/src/sync/mode.js`. Also unknown: whether the reading list reaches Brave on Android.
 - **Before that: v4.3.0** – sections as card, icon or hidden (Step 64), own order by dragging (Step 66), new Settings (Step 67), error notifier (Step 68). Released in Step 70 (PR #51); database and functions are the same on habits-test and production.
 - **Watch for a few days:** Settings → Status and errors. The first scheduled IBKR run and the first check for missing briefs (from 08:30) come the morning after the release. If the notifier gives false warnings, stop it with `select cron.unschedule('check-syncs');` – the syncs themselves keep running.
 - **habits-test:** its calendar address gives 404, so the test project shows one open problem – paste a new address or remove the calendar.
-- **Old open PRs:** #46 (dependabot, vite) is covered by Step 65 – close it; #47 (dependabot, 16 minor updates) – check CI, then merge or close; #12 (old v3.7 handoff) – recommend closing.
-- **Tags not pushed yet:** `v4.1.0`, `v4.2.0`, `v4.3.0`, `v4.4.0`.
+- **Open PRs:** #53 (dependabot, 15 minor updates) – its check "Lint, unit tests, build, audit" fails: look into it before merging; #12 (old v3.7 handoff) – recommend closing.
+- **Tags not pushed yet:** `v4.1.0`, `v4.2.0`, `v4.3.0` (optional).
 - **Next topic:** per-user connections for IBKR/Garmin + invite screen (owner: invite-only) – the biggest step, with a security review.
 - **CodeQL** scans only PRs into `main`: text from outside is turned into plain text with a character scanner, not with regex replacements (Steps 40–41).
 - **Owner's decisions:** breaks don't count as streak days; monthly break limit settable; other users invite-only; errors are shown in the app only, no push or email (Step 68).
@@ -39,6 +40,9 @@
 - A new Edge Function is only served locally after `npx supabase stop --no-backup && npm run db:start`.
 - Cloud container: Docker may not be running → start it with `dockerd &`; the `pg_prove` image may not download → run the pgTAP files with `psql` inside the database container; Playwright may expect a newer headless browser than the installed one → link the installed one under `/opt/pw-browsers` (local only).
 - Force-pushing is blocked in the cloud container → after a PR is merged, merge the release branch (or `main`) into the working branch instead of rebasing.
+- After the cloud container pauses, the local function container may be stopped → sync, reminder and server tests fail; `docker start supabase_edge_runtime_habit-tracker` and rerun them.
+- `npx playwright test --workers=3` runs the whole suite in about 4 minutes (1 worker is the default). The extension test only pretends that Brave Sync is on.
+- Cloud migrations through the Supabase connection: one `do` block that compares the text's md5 with the file, runs it and adds the row to `supabase_migrations.schema_migrations` (Steps 81, 84, 85).
 - Database tests run as the owner and see all rows → tests count only their own rows.
 - CI sometimes fails to start Docker (port) or to pull images ("Rate exceeded" from public.ecr.aws) – one rerun of the failed job, after the whole workflow finished.
 - Trilium tests locally: `docker start trilium-test && node scripts/trilium-local.mjs && npm run test:trilium` (the container stops when the session pauses).
