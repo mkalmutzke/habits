@@ -109,6 +109,9 @@ saves the open page to Bookmarks or the Reading list. Switched on, the sync keep
 bookmarks (bar, other, mobile) and its reading list the same as in Habits, both ways: changes
 in Brave go out after a second or two, changes from elsewhere arrive within a minute.
 
+- **Where the folder goes:** Windows `C:\Users\<your name>\Habits` (not Documents or Desktop, because of
+  OneDrive), Linux `~/Habits`. Android: not possible, Brave has no extensions there – use the app
+  and Share → Habits.
 - **First sync:** shows in numbers what will happen; it only adds.
 - **Brave Sync** must be off for *Bookmarks* and *Reading list* – two syncs would fight. Until
   then a red "!" stays on the button and the sync is paused.

@@ -1,0 +1,25 @@
+/* Settings → Browser extension: the recommended folder per system. */
+.extension-places {
+  margin-bottom: 0;
+}
+
+.extension-places > div {
+  padding: 10px 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.extension-places dt {
+  font-weight: 600;
+}
+
+.extension-places dd {
+  margin: 4px 0 0;
+}
+
+.extension-places code {
+  display: block;
+  margin-bottom: 4px;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}

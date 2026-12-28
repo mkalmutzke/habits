@@ -2443,3 +2443,28 @@ git push origin claude/epic-archimedes-6boy54
 **Result:** Bookmarks, the reading list and the extension can be tried with the pull request's preview. In the trial run both lists were saved and read, and a change based on an old state was refused.
 **Issues & fixes:** The security check notes three more functions that signed-in users may call (`apply_link_changes`, `delete_bookmarks`, `restore_bookmark`). That is intended: each one works only on the caller's own rows.
 **Commit:** `docs: v4.4 tables on habits-test (Step 81)`
+
+### Step 82 – v4.4: where to put the extension's folder
+**Date:** 2026-12-28 11:15
+**Request:** Owner: stay with the folder for now, and add a recommended place for it on Windows, Linux and Android (if possible).
+**Why:** Brave doesn't copy an unpacked extension; it reads the folder at every start, so the folder must stay where it is. The guide said "Documents", but on Windows that folder is often in OneDrive, which may take files off the disk – a folder directly in the user folder is safer. On Linux a hidden folder can be out of reach for Brave. Brave for Android has no extensions; there the app itself does the job. Alternative for later: the Chrome Web Store (updates by itself, but needs a developer account and a review of each version) – the owner decided against it for now.
+
+**Commands run:**
+```bash
+npm run db:start                 # local test database, to look at the page
+npx oxlint && npx vitest run
+npm run build && npm run check:separation
+git add <the files below>
+git commit
+git push origin claude/epic-archimedes-6boy54
+```
+
+**Files changed:**
+- `src/features/browserExtension/BrowserExtensionSettings.jsx` – modified: the place for each system, and which folder to choose in Brave.
+- `src/features/browserExtension/browserExtension.css` – created: how that list looks.
+- `src/features/browserExtension/BrowserExtensionSettings.test.jsx` – created: checks the guide.
+- `README.md` – modified: the same places.
+
+**Result:** Settings → Browser extension, step 2, shows Windows, Linux and Android.
+**Issues & fixes:** None.
+**Commit:** `docs: recommended folder for the browser extension (Step 82)`
