@@ -66,7 +66,8 @@ export function SignIn({ onDone }) {
 
 // Two syncs would change the same bookmarks: Habits waits until Brave Sync
 // is off for both lists.
-export function SyncWarning({ warning, reload }) {
+export function SyncWarning({ warning, reload, canBridge = false }) {
+  const { busy, error, run } = useTask()
   return (
     <section className="sync-warning" aria-label="Turn off Brave Sync">
       <h2>
@@ -89,6 +90,83 @@ export function SyncWarning({ warning, reload }) {
           <p>Brave can’t tell us, so please confirm.</p>
         </div>
       </label>
+      {canBridge && (
+        <div className="warning-line">
+          <div className="stack">
+            <span>
+              <strong>Or keep Brave Sync on</strong>
+              <p>To have your bookmarks on the phone, too, make one computer the bridge between Brave Sync and Habits.</p>
+            </span>
+            <button type="button" className="button-outline" disabled={busy} onClick={() => run(async () => { await ask('changeBrowser', { values: { bridge: true } }); reload() })}>
+              Use this Brave as the bridge
+            </button>
+            <ErrorLine>{error}</ErrorLine>
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}
+
+// Two bridges: nobody syncs until one is left (background.js).
+export function BridgeConflict({ browser, reload }) {
+  const { busy, error, run } = useTask()
+  return (
+    <section className="sync-warning" aria-label="Two bridges">
+      <h2>
+        <Icon name="warning" size={20} outline /> Two bridges
+      </h2>
+      <p>
+        This Brave (“{browser.name}”) and {browser.others.map((name) => `“${name}”`).join(', ')} are both set up as the bridge. Two bridges can double or lose bookmarks, so the sync is paused in all of them. Keep only one.
+      </p>
+      <div className="warning-line">
+        <div className="stack">
+          <button type="button" className="button-outline" disabled={busy} onClick={() => run(async () => { await ask('changeBrowser', { values: { bridge: false } }); reload() })}>
+            This Brave is not the bridge
+          </button>
+          <p>To keep this one, switch the other off in Habits: Settings → Browser extension. An old computer can be removed there.</p>
+          <ErrorLine>{error}</ErrorLine>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+export function ViaBridge({ browser }) {
+  return (
+    <section className="card" aria-label="Through the bridge">
+      <strong>Synced through “{browser.others.join('”, “')}”</strong>
+      <p className="soft">That Brave is the bridge: it passes everything between Habits and Brave Sync. Nothing to do here – Brave Sync stays on, and this Brave doesn’t sync with Habits itself. Saving pages works as usual.</p>
+    </section>
+  )
+}
+
+// The name of this Brave in Habits, and whether it is the bridge.
+export function ThisBrave({ browser, reload }) {
+  const [name, setName] = useState(browser.name)
+  const { busy, error, run } = useTask()
+  const change = (values) => run(async () => { await ask('changeBrowser', { values }); reload() })
+  const wanted = name.trim()
+  return (
+    <section className="option" aria-label="This Brave">
+      <label className="field-stack">
+        <span className="field-label">Name of this Brave</span>
+        <input className="input" value={name} maxLength={40} onChange={(event) => setName(event.target.value)} />
+      </label>
+      {wanted && wanted !== browser.name && (
+        <button type="button" className="button-outline" disabled={busy} onClick={() => change({ name: wanted })}>
+          Save name
+        </button>
+      )}
+      {browser.bridge && (
+        <>
+          <p className="soft">This Brave is the bridge: Brave Sync stays on here and in your other Braves.</p>
+          <button type="button" className="text-link" disabled={busy} onClick={() => change({ bridge: false })}>
+            Stop being the bridge
+          </button>
+        </>
+      )}
+      <ErrorLine>{error}</ErrorLine>
     </section>
   )
 }

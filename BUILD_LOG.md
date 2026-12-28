@@ -2468,3 +2468,41 @@ git push origin claude/epic-archimedes-6boy54
 **Result:** Settings → Browser extension, step 2, shows Windows, Linux and Android.
 **Issues & fixes:** None.
 **Commit:** `docs: recommended folder for the browser extension (Step 82)`
+
+### Step 83 – v4.4: the bridge, so bookmarks reach the phone
+**Date:** 2026-12-28 11:45
+**Request:** Owner: build the bridge setup, with its settings in the Habits app, a name for each Brave, setup instructions, and a warning when two computers are the bridge.
+**Why:** Brave on Android has no extensions, so a bookmark saved there with the ★ can't reach Habits directly. Brave Sync can carry it to a computer, though, and there the extension passes it on (and back). That only works safely with exactly **one** such computer: two would change the same bookmarks twice. So Habits now keeps a list of the browsers with the extension. Before every sync a browser asks Habits "am I the bridge, and is there another one?". With two bridges all of them pause, and both the app and the extension warn. A new bridge starts with a sync that only adds. An extension can't read the computer's name; it suggests "Brave on Windows" and the owner chooses the name. Alternative: allow only one bridge in the database (the second switch would fail) – not chosen, because the owner asked for a warning, and pausing is just as safe.
+
+**Commands run:**
+```bash
+npx supabase migration up --local     # the new table, local test database only
+npx oxlint && npx vitest run
+npm run db:reset                      # empties the local test database
+# all files in supabase/tests/database with psql in the local database container
+npm run build && npm run check:separation
+npm run dev:push-keys
+npx playwright test --trace off --workers=3
+docker start supabase_edge_runtime_habit-tracker   # see Issues
+npx playwright test --trace off --workers=3 e2e/{calendars,dawn,embed,habit-reminders,issues,reminders,servers}.spec.js
+git add <the files below>
+git commit
+git push origin claude/epic-archimedes-6boy54
+```
+
+**Files changed:**
+- `supabase/migrations/20261228150000_v4_4_bridge.sql` – created: table `link_browsers` (own rows only) and the function `link_check_in` ("I'm here").
+- `supabase/tests/database/28_bridge.test.sql` – created: 15 checks, also that nobody reaches another person's browsers.
+- `extension/src/sync/mode.js`, `mode.test.js` – created: the rule that decides whether a Brave may sync.
+- `extension/src/` `background.js`, `engine.js`, `brave.js`, `habits.js`, `store.js` – modified: check in, sync as the bridge, pause with two.
+- `extension/src/ui/` `parts.jsx`, `Popup.jsx`, `Settings.jsx`, `Setup.jsx`, `useExtension.js`, `extension.css` – modified: "Use this Brave as the bridge", the warning, the name.
+- `src/features/browserExtension/` `BrowserList.jsx`, `BridgeGuide.jsx`, `BridgeWarning.jsx`, `browsers.js`, `browsers.test.js`, `useBrowsers.js` – created: the list, the instructions, the warning.
+- `src/features/browserExtension/` `BrowserExtensionSettings.jsx`, `.test.jsx`, `browserExtension.css` – modified: the page with all three parts.
+- `src/features/links/BookmarksView.jsx`, `ReadingView.jsx` – modified: show the warning there, too.
+- `src/App.jsx`, `src/features/settings/` `SettingsView.jsx`, `settingsPages.js`, `settingsPages.test.js`, `src/shared/data/tables.js`, `src/features/about/databaseTables.js` – modified: load the new table; the row in Settings shows the bridge.
+- `e2e/extension.spec.js` – modified: a test with two real browsers.
+- `README.md`, `docs/NEXT_SESSION.md` – modified.
+
+**Result:** Settings → Browser extension shows "Your browsers" with name and bridge switch, and the steps for the phone. **Not yet on habits-test or production:** the new table needs the owner's OK first. Not tested: real Brave Sync with a phone (the test only pretends that Brave Sync is on).
+**Issues & fixes:** An open window of the extension noticed a change made in the app only after up to a minute → it now asks Habits when it opens. Eight end-to-end tests failed because the local server functions weren't running (the container had stopped when the machine paused) → started it again; all tests in those seven files pass.
+**Commit:** `feat: bridge between Brave Sync and Habits (Step 83)`

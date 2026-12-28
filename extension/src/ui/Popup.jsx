@@ -3,18 +3,19 @@ import { childrenByPlace, inPlace, shortAddress, webAddress } from '../../../src
 import PlaceSelect from '../../../src/features/links/PlaceSelect.jsx'
 import SaveTo from '../../../src/features/links/SaveTo.jsx'
 import Icon from '../../../src/shared/ui/Icon.jsx'
-import { BackupButton, ErrorLine, ItemList, OpenSyncSettings, SignIn, SyncWarning } from './parts.jsx'
+import { BackupButton, BridgeConflict, ErrorLine, ItemList, OpenSyncSettings, SignIn, SyncWarning, ViaBridge } from './parts.jsx'
 import Settings from './Settings.jsx'
 import { ask, useExtension, useTask } from './useExtension.js'
 
 const TEXT = { 'signed-out': 'Signed out', offline: 'Offline', failed: 'Problem' }
 
-function statusText({ user, warning, settings, status, waiting }) {
+function statusText({ user, mode, settings, status, waiting }) {
   if (!user) return ''
   if (status.stopped) return 'Stopped'
-  if (settings.syncOn && (warning.bookmarks || warning.reading)) return 'Paused'
+  if (mode === 'conflict' || (settings.syncOn && mode === 'warning')) return 'Paused'
   if (status.error) return TEXT[status.error]
   if (waiting) return `${waiting} waiting`
+  if (mode === 'via') return 'Via the bridge'
   if (!settings.syncOn) return 'Sync off'
   return status.at ? 'In sync' : 'Syncing…'
 }
@@ -24,7 +25,7 @@ function Popup() {
   const { state, reload } = useExtension()
   const [view, setView] = useState('home')
   if (!state) return <main className="window" aria-busy="true" />
-  const warned = state.warning.bookmarks || state.warning.reading
+  const warned = state.mode === 'warning' || state.mode === 'conflict'
 
   let content
   if (!state.user && !state.offline) content = <SignIn onDone={reload} />
@@ -33,15 +34,28 @@ function Popup() {
   else if (warned && view !== 'save') {
     content = (
       <>
-        <SyncWarning warning={state.warning} reload={reload} />
-        <OpenSyncSettings />
+        {state.mode === 'conflict' ? (
+          <BridgeConflict browser={state.browser} reload={reload} />
+        ) : (
+          <>
+            <SyncWarning warning={state.warning} reload={reload} canBridge={Boolean(state.user)} />
+            <OpenSyncSettings />
+          </>
+        )}
         <p className="soft">Still works: saving pages, import, and export to a file.</p>
         <button type="button" className="button-outline" onClick={() => setView('save')}>
           Save this page
         </button>
       </>
     )
-  } else content = <SavePage folders={state.folders} />
+  } else {
+    content = (
+      <>
+        <SavePage folders={state.folders} />
+        {state.mode === 'via' && <ViaBridge browser={state.browser} />}
+      </>
+    )
+  }
 
   return (
     <main className="window">

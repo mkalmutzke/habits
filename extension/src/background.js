@@ -3,8 +3,9 @@
 import { hasReadingList, readBookmarks, readReading } from './brave.js'
 import { bookmarksFile } from './bookmarksFile.js'
 import { exportToBrave, importFromBrave, keepInstead, preview, saveItem, sync, undoSave } from './engine.js'
-import { currentRevision, currentUser, loadLists, OfflineError, sendCode, signOut, SignedOutError, verifyCode } from './habits.js'
+import { changeBrowser, checkIn, currentUser, forgetBrowser, loadLists, OfflineError, sendCode, signOut, SignedOutError, verifyCode } from './habits.js'
 import * as store from './store.js'
+import { maySync, syncMode } from './sync/mode.js'
 
 const QUIET_MS = 1500 // after the last change in Brave
 const FULL_CHECK_MS = 60 * 60_000 // a complete comparison at least every hour
@@ -23,12 +24,38 @@ async function warning() {
   return { bookmarks: browserSync, reading: hasReadingList() && !readingConfirmed }
 }
 
+async function mode() {
+  return syncMode({ ...(await warning()), ...(await store.load('browser')) })
+}
+
+// An extension can't read the computer's name; this is only the suggestion
+// until the user gives this Brave a name of its own.
+const SYSTEMS = { win: 'Windows', mac: 'Mac', linux: 'Linux', cros: 'ChromeOS' }
+async function suggestedName() {
+  const { os } = await chrome.runtime.getPlatformInfo()
+  return `${navigator.brave ? 'Brave' : 'Browser'} on ${SYSTEMS[os] ?? os}`
+}
+
+// Tells Habits this Brave is here and learns whether it is the bridge – before
+// every sync, so a second bridge stops both at once. → the lists' revision
+async function reportHere() {
+  const known = await store.load('browser')
+  const id = known.id ?? crypto.randomUUID()
+  const { syncOn } = await store.load('settings')
+  const { revision, ...answer } = await noted(async () => checkIn({ id, name: await suggestedName(), braveSync: (await warning()).bookmarks, syncOn }))
+  // Becoming the bridge (or no longer being it) is a new start: the first
+  // sync after it only merges and deletes nothing.
+  if (known.bridge !== answer.bridge) await store.forget(['base'])
+  await store.save('browser', { id, ...answer })
+  return revision
+}
+
 async function showBadge() {
-  const { bookmarks, reading } = await warning()
+  const current = await mode()
   const { stopped, error } = await store.load('status')
   await chrome.action.setBadgeBackgroundColor({ color: '#d8392b' })
   await chrome.action.setBadgeTextColor({ color: '#ffffff' })
-  await chrome.action.setBadgeText({ text: bookmarks || reading || stopped || error === 'signed-out' ? '!' : '' })
+  await chrome.action.setBadgeText({ text: current === 'warning' || current === 'conflict' || stopped || error === 'signed-out' ? '!' : '' })
 }
 
 // Runs a task and notes how it went, for the window.
@@ -45,9 +72,10 @@ async function noted(task) {
 }
 
 async function runSync(options = {}) {
-  const { bookmarks, reading } = await warning()
   const { syncOn } = await store.load('settings')
-  if (!syncOn || bookmarks || reading) return showBadge()
+  if (!syncOn) return showBadge()
+  await reportHere()
+  if (!maySync(await mode())) return showBadge()
   // cleared before, not after: a change made during the sync must not be missed
   await store.save('dirty', false)
   let result
@@ -85,12 +113,13 @@ async function tick() {
     if (syncOn) await store.patch('status', { error: 'signed-out' })
     return showBadge()
   }
+  const revision = await reportHere()
   await showBadge()
   await sendQueue()
-  if (!syncOn) return
+  if (!syncOn || !maySync(await mode())) return undefined
   const [base, status, dirty] = [await store.load('base'), await store.load('status'), await store.load('dirty')]
   const old = !status.at || Date.now() - status.at > FULL_CHECK_MS
-  if (dirty || old || !base || (await noted(currentRevision)) !== base.revision) await runSync()
+  if (dirty || old || !base || revision !== base.revision) await runSync()
   return undefined
 }
 const quietly = (task) => inLine(task).catch(() => {})
@@ -152,17 +181,20 @@ async function state() {
     offline = true
   }
   const queue = await store.load('queue')
-  return { user, offline, warning: await warning(), settings: await store.load('settings'), status, folders: await store.load('folders'), waiting: queue.length }
+  return { user, offline, warning: await warning(), mode: await mode(), browser: await store.load('browser'), settings: await store.load('settings'), status, folders: await store.load('folders'), waiting: queue.length }
 }
 
 // What the windows can ask for.
 const ACTIONS = {
   state: () => state(),
+  // a window opened: look at Habits now instead of at the next minute
+  opened: () => void quietly(tick),
   sendCode: ({ email }) => sendCode(email),
   verifyCode: async ({ email, code }) => {
     await verifyCode(email, code)
     await store.patch('status', { error: null })
     await inLine(async () => {
+      await reportHere()
       const lists = await loadLists()
       await store.save('folders', lists.bookmarks.filter((row) => row.kind === 'folder'))
     }).catch(() => {})
@@ -170,8 +202,11 @@ const ACTIONS = {
   },
   signOut: () =>
     inLine(async () => {
+      // signed out, it can't be the bridge any more
+      const { id } = await store.load('browser')
+      if (id) await forgetBrowser(id).catch(() => {})
       await signOut()
-      await store.forget(['base', 'folders', 'status'])
+      await store.forget(['base', 'folders', 'status', 'browser'])
       await store.patch('settings', { syncOn: false })
       await showBadge()
     }),
@@ -180,6 +215,16 @@ const ACTIONS = {
     await showBadge()
     quietly(runSync)
   },
+  // { name } and/or { bridge } of this Brave, as in the app's Settings
+  changeBrowser: ({ values }) =>
+    inLine(async () => {
+      await reportHere()
+      const { id } = await store.load('browser')
+      await changeBrowser(id, values)
+      await reportHere()
+      await showBadge()
+      quietly(runSync)
+    }),
   savePage: (page) => inLine(() => savePage(page)),
   undoSave: ({ id, target, queued }) =>
     inLine(async () => {
@@ -200,6 +245,7 @@ const ACTIONS = {
     inLine(async () => {
       await store.patch('settings', { syncOn: false })
       await store.forget(['base'])
+      quietly(reportHere)
       await store.patch('status', { stopped: null, at: null })
       await showBadge()
     }),
@@ -214,11 +260,16 @@ const ACTIONS = {
       await runSync({ agreed: remove ? [...agreed, ...stopped.ids] : agreed })
     }),
   importFromBrave: () => inLine(() => noted(importFromBrave)),
-  exportToBrave: ({ remove }) => inLine(() => noted(() => exportToBrave({ remove }))),
+  exportToBrave: ({ remove }) =>
+    inLine(async () => {
+      await reportHere()
+      if ((await mode()) === 'conflict') throw new Error('Two Braves are set up as the bridge. Keep only one first.')
+      return noted(() => exportToBrave({ remove }))
+    }),
   // the file with Habits' lists, or (`from: 'brave'`) with this browser's own
   file: ({ from }) =>
     inLine(async () => {
-      if (from === 'brave') return bookmarksFile({ bookmarks: (await readBookmarks()).nodes, reading: hasReadingList() ? await readReading() : [] })
+      if (from === 'brave') return bookmarksFile({ bookmarks: (await readBookmarks(await store.load('browser'))).nodes, reading: hasReadingList() ? await readReading() : [] })
       const lists = await noted(loadLists)
       return bookmarksFile({ bookmarks: lists.bookmarks, reading: lists.reading.filter((row) => !row.deleted_at) })
     }),

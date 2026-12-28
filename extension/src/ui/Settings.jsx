@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BackupButton, ErrorLine, FirstSync, ItemList, OpenSyncSettings, SyncWarning } from './parts.jsx'
+import { BackupButton, BridgeConflict, ErrorLine, FirstSync, ItemList, OpenSyncSettings, SyncWarning, ThisBrave, ViaBridge } from './parts.jsx'
 import { ask, count, useTask } from './useExtension.js'
 
 const APP_URL = import.meta.env.VITE_APP_URL
@@ -11,7 +11,10 @@ function Settings({ state, reload, onHome }) {
   const [extras, setExtras] = useState(null)
   const { busy, error, run } = useTask()
   const { syncOn } = state.settings
-  const warned = state.warning.bookmarks || state.warning.reading
+  const { mode, browser } = state
+  const blocked = mode !== 'direct' && mode !== 'bridge'
+
+  const exportWaits = mode === 'conflict' || (state.warning.bookmarks && !browser.bridge)
 
   if (comparing && !syncOn) return <FirstSync onDone={() => { reload(); onHome() }} onCancel={() => setComparing(false)} />
 
@@ -52,15 +55,17 @@ function Settings({ state, reload, onHome }) {
           <strong id="keep-in-sync">Keep this Brave in sync</strong>
           <p className="soft">{syncOn ? 'Bookmarks and reading list, both ways.' : 'Off: only the buttons below work.'}</p>
         </div>
-        <button type="button" className="switch" aria-labelledby="keep-in-sync" aria-pressed={syncOn} disabled={busy || (warned && !syncOn)} onClick={() => (syncOn ? run(() => ask('stopSync')) : setComparing(true))} />
+        <button type="button" className="switch" aria-labelledby="keep-in-sync" aria-pressed={syncOn} disabled={busy || (blocked && !syncOn)} onClick={() => (syncOn ? run(() => ask('stopSync')) : setComparing(true))} />
       </div>
-      {warned && (
+      {mode === 'warning' && (
         <>
-          <SyncWarning warning={state.warning} reload={reload} />
+          <SyncWarning warning={state.warning} reload={reload} canBridge={Boolean(state.user)} />
           <OpenSyncSettings />
         </>
       )}
-      {syncOn && !warned && (
+      {mode === 'conflict' && <BridgeConflict browser={browser} reload={reload} />}
+      {mode === 'via' && <ViaBridge browser={browser} />}
+      {syncOn && !blocked && (
         <button type="button" className="button-outline" disabled={busy} onClick={() => run(() => ask('syncNow'))}>
           {busy ? 'Syncing…' : 'Sync now'}
         </button>
@@ -72,8 +77,8 @@ function Settings({ state, reload, onHome }) {
               Import bookmarks and reading list
             </button>
           </Section>
-          <Section title="Export to this Brave" text={state.warning.bookmarks ? 'Waits until Bookmarks is off in Brave Sync.' : 'Adds and updates. Asks before it removes anything.'}>
-            <button type="button" className="button-outline" disabled={busy || state.warning.bookmarks} onClick={doExport}>
+          <Section title="Export to this Brave" text={exportWaits ? 'Waits: Brave Sync is on here, and this Brave isn’t the bridge.' : 'Adds and updates. Asks before it removes anything.'}>
+            <button type="button" className="button-outline" disabled={busy || exportWaits} onClick={doExport}>
               Update this Brave
             </button>
           </Section>
@@ -84,6 +89,7 @@ function Settings({ state, reload, onHome }) {
           Save bookmarks file
         </BackupButton>
       </Section>
+      {browser.id && <ThisBrave key={browser.name} browser={browser} reload={reload} />}
       {message && <p role="status">{message}</p>}
       <ErrorLine>{error}</ErrorLine>
       <footer className="account-line">

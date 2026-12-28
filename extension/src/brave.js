@@ -9,8 +9,9 @@ const textOf = (node) => ({ title: cleanTitle(node.title), url: node.url ?? null
 
 // → { nodes, areas, roots: { bar: id… }, browserSync }
 // The top folders are found by their type, never by their name (it depends on
-// the language). `browserSync`: Brave Sync has "Bookmarks" switched on.
-export async function readBookmarks() {
+// the language). `browserSync`: Brave Sync has "Bookmarks" switched on. If a
+// browser keeps synced and local folders apart, the bridge uses the synced ones.
+export async function readBookmarks({ bridge = false } = {}) {
   const [tree] = await chrome.bookmarks.getTree()
   const roots = {}
   let browserSync = false
@@ -18,7 +19,7 @@ export async function readBookmarks() {
     const area = root.folderType ? AREA_OF_TYPE[root.folderType] : AREA_OF_ID[root.id]
     if (!area) continue // e.g. folders managed by a company
     if (root.syncing) browserSync = true
-    if (!roots[area] || !root.syncing) roots[area] = root
+    if (!roots[area] || Boolean(root.syncing) === bridge) roots[area] = root
   }
   if (!roots.bar || !roots.other) throw new Error('The browser’s bookmarks can’t be read')
   const nodes = []

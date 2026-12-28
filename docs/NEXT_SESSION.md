@@ -1,10 +1,10 @@
 # Next session – handoff
 
-*Written 28 December 2026 after Step 81 (v4.3.0 live, v4.4.0 in a draft pull request). Details: [`BUILD_LOG.md`](../BUILD_LOG.md).*
+*Written 28 December 2026 after Step 83 (v4.3.0 live, v4.4.0 in a draft pull request). Details: [`BUILD_LOG.md`](../BUILD_LOG.md).*
 
 ## Where we stopped
 
-- **In work: v4.4.0** (branch `claude/epic-archimedes-6boy54`, draft PR): bookmarks and reading list, Trilium note Lists, browser extension (Steps 78–81). Coded and tested locally. **Still open, in this order:** 1. done (Step 81): the migration `20261228100000_v4_4_bookmarks.sql` is on habits-test, **not** on production; 2. owner's trial with the preview's extension "Habits (test)" in real Brave (reading list, does "Bookmarks is still on" show while Brave Sync is on?) and the Trilium phone app; 3. owner's OK, then release: migration on production, merge, tag `v4.4.0`.
+- **In work: v4.4.0** (branch `claude/epic-archimedes-6boy54`, draft PR): bookmarks and reading list, Trilium note Lists, browser extension (Steps 78–83). Coded and tested locally. **Still open, in this order:** 1. done (Step 81): the migration `20261228100000_v4_4_bookmarks.sql` is on habits-test, **not** on production; **the second one, `20261228150000_v4_4_bridge.sql` (Step 83, the bridge), is on neither – the owner's OK is needed; until then the preview's extension can't sync;** 2. owner's trial with the preview's extension "Habits (test)" in real Brave (reading list, does "Bookmarks is still on" show while Brave Sync is on? does the bridge carry a ★ from the phone to Habits and back?) and the Trilium phone app; 3. owner's OK, then release: migration on production, merge, tag `v4.4.0`.
 
 - **Live now: v4.3.0** – sections as card, icon or hidden (Step 64), own order by dragging (Step 66), new Settings (Step 67), error notifier (Step 68). Released in Step 70 (PR #51); database and functions are the same on habits-test and production.
 - **Watch for a few days:** Settings → Status and errors. The first scheduled IBKR run and the first check for missing briefs (from 08:30) come the morning after the release. If the notifier gives false warnings, stop it with `select cron.unschedule('check-syncs');` – the syncs themselves keep running.

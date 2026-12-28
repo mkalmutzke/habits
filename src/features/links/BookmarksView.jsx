@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useOnline } from '../../shared/data/hooks.js'
 import Icon from '../../shared/ui/Icon.jsx'
+import BridgeWarning from '../browserExtension/BridgeWarning.jsx'
+import { useBrowsers } from '../browserExtension/useBrowsers.js'
 import DeletedLinks from './DeletedLinks.jsx'
 import { BookmarkModal } from './LinkModal.jsx'
 import { countLinks, letterOf, searchLinks, shownAreas } from './links.js'
@@ -15,6 +17,7 @@ const MAX_FOUND = 100
 // moves or deletes; a folder's row opens and closes it.
 function BookmarksView({ userId }) {
   const online = useOnline()
+  const { browsers } = useBrowsers()
   const bookmarks = useBookmarks(userId)
   const { rows, places, loading, error } = bookmarks
   const [query, setQuery] = useState('')
@@ -33,6 +36,7 @@ function BookmarksView({ userId }) {
 
   return (
     <div className="lists-page links-page">
+      <BridgeWarning browsers={browsers} link />
       <div className="lists-actions">
         <button type="button" className="button-outline" onClick={() => setModal({ kind: 'link' })} disabled={!online}>
           Add bookmark

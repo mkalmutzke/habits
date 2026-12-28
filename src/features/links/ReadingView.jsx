@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useOnline } from '../../shared/data/hooks.js'
 import Icon from '../../shared/ui/Icon.jsx'
+import BridgeWarning from '../browserExtension/BridgeWarning.jsx'
+import { useBrowsers } from '../browserExtension/useBrowsers.js'
 import DeletedLinks from './DeletedLinks.jsx'
 import { ReadingModal } from './LinkModal.jsx'
 import { readingRows, searchLinks } from './links.js'
@@ -15,6 +17,7 @@ const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
 // marks a page as read (or unread again).
 function ReadingView({ userId }) {
   const online = useOnline()
+  const { browsers } = useBrowsers()
   const reading = useReading(userId)
   const bookmarks = useBookmarks(userId)
   const { rows, loading, error } = reading
@@ -26,6 +29,7 @@ function ReadingView({ userId }) {
 
   return (
     <div className="lists-page links-page">
+      <BridgeWarning browsers={browsers} link />
       <div className="reading-tabs" role="group" aria-label="Show">
         <button type="button" aria-pressed={!showRead} onClick={() => setShowRead(false)}>
           Unread {lists.unread.length}

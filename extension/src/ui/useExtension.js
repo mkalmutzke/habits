@@ -13,6 +13,7 @@ export function useExtension() {
   const reload = useCallback(() => ask('state').then(setState, () => {}), [])
   useEffect(() => {
     reload()
+    ask('opened').catch(() => {})
     chrome.storage.onChanged.addListener(reload)
     // Brave Sync can be switched off in another tab at any time
     const timer = setInterval(reload, 3000)

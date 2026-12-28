@@ -114,7 +114,12 @@ in Brave go out after a second or two, changes from elsewhere arrive within a mi
   and Share → Habits.
 - **First sync:** shows in numbers what will happen; it only adds.
 - **Brave Sync** must be off for *Bookmarks* and *Reading list* – two syncs would fight. Until
-  then a red "!" stays on the button and the sync is paused.
+  then a red "!" stays on the button and the sync is paused. The exception is the bridge:
+- **Bridge (bookmarks on the phone):** Brave on Android has no extensions, but Brave Sync can carry
+  its bookmarks to **one** computer whose extension passes them on to Habits, and back. Settings →
+  Browser extension lists every Brave with the extension (name of your choice), switches the bridge
+  on or off, and has the steps. With two bridges all of them pause, and the app and the extension
+  warn until one is left. Table `link_browsers`, rule in `extension/src/sync/mode.js`.
 - **Brake:** if more than 20 items, or all of them, would be deleted, it stops and asks.
 - **Both changed the same thing:** Habits counts. Deleted here but changed there: it stays.
 - **Import / Export** work without the sync; *Export to a file* writes the bookmarks HTML file

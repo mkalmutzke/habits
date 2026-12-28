@@ -24,6 +24,7 @@ import HeaderTools from './features/sections/HeaderTools.jsx'
 import SectionContent from './features/sections/SectionContent.jsx'
 import SectionsPage from './features/sections/SectionsPage.jsx'
 import { HEADER_ROOM, iconSections, SECTIONS, sectionDisplay, serverShown } from './features/sections/sections.js'
+import { useBrowsers } from './features/browserExtension/useBrowsers.js'
 import SettingsView from './features/settings/SettingsView.jsx'
 import BookmarksView from './features/links/BookmarksView.jsx'
 import { sharedLink } from './features/links/links.js'
@@ -86,6 +87,7 @@ function SignedInApp({ user }) {
   const briefs = useBriefs()
   const servers = useServers()
   const calendars = useCalendars()
+  const browsers = useBrowsers()
   const now = useNow()
   const reminders = useReminders(user.id)
   const { settings, update: updateSettings } = useSettings(user.id)
@@ -258,6 +260,7 @@ function SignedInApp({ user }) {
                 habits,
                 servers,
                 calendars,
+                browsers,
                 pushOnThisDevice,
                 issues,
                 lastOk: lastWorked({ runs: issues.runs, servers: servers.servers, briefs: Object.values(briefs.byKind), calendars: calendars.sources }),

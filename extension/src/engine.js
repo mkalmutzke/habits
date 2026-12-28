@@ -37,7 +37,8 @@ async function withFreshLists(work) {
 }
 
 async function makePlan(lists, base) {
-  const brave = await readBookmarks()
+  const { bridge } = await store.load('browser')
+  const brave = { ...(await readBookmarks({ bridge })), bridge }
   const pages = hasReadingList() ? await readReading() : []
   const bookmarks = mergeBookmarks({ base: base.bookmarks, brave: brave.nodes, areas: brave.areas, habits: lists.bookmarks, newId })
   const reading = hasReadingList()
@@ -81,7 +82,7 @@ export async function sync({ agreed = [] } = {}) {
     // backup): what is missing there wasn't deleted by anybody → only merge
     if (base.user !== user.id || lists.revision < base.revision) base = emptyBase(user.id)
     const plan = await makePlan(lists, base)
-    if (plan.brave.browserSync) return { paused: true }
+    if (plan.brave.browserSync && !plan.brave.bridge) return { paused: true }
     const stopped = brake({ plan, base, lists, agreed })
     if (stopped) return { stopped }
 
@@ -146,7 +147,7 @@ export async function exportToBrave({ remove = null } = {}) {
   const lists = await loadLists()
   await rememberFolders(lists)
   const plan = await makePlan(lists, emptyBase())
-  if (plan.brave.browserSync) throw new Error('First turn off Bookmarks in Brave Sync.')
+  if (plan.brave.browserSync && !plan.brave.bridge) throw new Error('First turn off Bookmarks in Brave Sync.')
   const known = new Set(lists.bookmarks.map((row) => row.id))
   const extraNodes = plan.bookmarks.items.filter((item) => item.node && !known.has(item.id))
   const living = new Set(lists.reading.filter((row) => !row.deleted_at).map((row) => row.url))

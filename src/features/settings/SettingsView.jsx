@@ -38,7 +38,7 @@ const CONTENT = {
   calendars: ({ calendars }) => <CalendarSettings calendars={calendars} />,
   servers: ({ servers }) => <ServerSettings servers={servers} />,
   trilium: ({ settings, update }) => <TriliumWidgetsSettings settings={settings} update={update} />,
-  browser: () => <BrowserExtensionSettings />,
+  browser: ({ browsers }) => <BrowserExtensionSettings model={browsers} />,
   account: ({ user }) => <AccountSettings user={user} />,
   info: () => <AboutSettings />,
 }
@@ -46,7 +46,7 @@ const CONTENT = {
 // Settings (v4.3, owner: "more usable"): a start page with one row per topic,
 // and a page per topic. On a computer both are next to each other. `page` is
 // the topic from the address (#/settings/<page>); `data` is what the pages
-// need: user, settings, update, habits, servers, calendars, pushOnThisDevice, issues, lastOk.
+// need: user, settings, update, habits, servers, calendars, browsers, pushOnThisDevice, issues, lastOk.
 function SettingsView({ page, data, onShowIssues }) {
   const wide = useWideScreen()
   const now = useNow()
@@ -62,6 +62,7 @@ function SettingsView({ page, data, onShowIssues }) {
     version,
     now,
     problems: data.issues.open.length,
+    browsers: data.browsers.browsers,
   })
   // "2 problems: Garmin, Calendar “Work”"
   const { open } = data.issues

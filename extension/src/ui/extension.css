@@ -353,3 +353,13 @@ a {
   border-radius: 16px;
   background: var(--surface);
 }
+
+/* a button on the red warning */
+.sync-warning .button-outline {
+  border-color: #c98a7f;
+  color: #ffe4de;
+}
+
+.sync-warning .stack {
+  flex: 1;
+}

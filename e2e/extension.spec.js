@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import AxeBuilder from '@axe-core/playwright'
 import { chromium, expect, test } from '@playwright/test'
-import { createUser, latestCode, restAs } from './helpers.js'
+import { createUser, latestCode, restAs, openSignedIn } from './helpers.js'
 
 // v4.4: the browser extension in real browsers – each with its own profile,
 // like two Braves – syncing through the local database. Extensions need the
@@ -26,7 +26,7 @@ async function newBrowser() {
   // the setup page opens by itself after installing
   await expect.poll(() => context.pages().some((page) => page.url().endsWith('/setup.html'))).toBe(true)
   const page = context.pages().find((one) => one.url().endsWith('/setup.html'))
-  return { context, page, address: (file) => `chrome-extension://${id}/${file}` }
+  return { context, page, worker, address: (file) => `chrome-extension://${id}/${file}` }
 }
 
 test.afterEach(async () => {
@@ -73,6 +73,7 @@ const bookmarksOf = ({ page }) =>
 const readingOf = ({ page }) => page.evaluate(async () => (await chrome.readingList.query({})).map(({ title, hasBeenRead }) => `${title}${hasBeenRead ? ' (read)' : ''}`).sort())
 const inBrave = ({ page }, work, value) => page.evaluate(work, value)
 const living = async (user, table) => (await restAs(user, `${table}?select=*&deleted_at=is.null&order=created_at`)).body
+const browsersOf = async (user) => (await restAs(user, 'link_browsers?select=*')).body
 
 test('extension: two browsers sync bookmarks and reading list through Habits', async () => {
   test.setTimeout(120_000)
@@ -237,4 +238,77 @@ test('extension: save a page, undo, import, export to Brave and to a file', asyn
   await saveTab.getByRole('button', { name: 'Settings' }).click()
   await saveTab.getByRole('button', { name: 'Sign out' }).click()
   await expect(saveTab.getByLabel('Email address')).toBeVisible()
+})
+
+// Chromium here has no Brave Sync, so the extension is told that it is on.
+const turnOnBraveSync = ({ worker }) =>
+  worker.evaluate(() => {
+    const read = chrome.bookmarks.getTree.bind(chrome.bookmarks)
+    chrome.bookmarks.getTree = async () => {
+      const [root] = await read()
+      return [{ ...root, children: root.children.map((area) => ({ ...area, syncing: true })) }]
+    }
+  })
+
+test('extension: one bridge syncs with Brave Sync on; two bridges pause and warn', async ({ page: app }) => {
+  test.setTimeout(120_000)
+  const user = await createUser('extension-bridge')
+  const [a, b] = [await newBrowser(), await newBrowser()]
+  for (const browser of [a, b]) await turnOnBraveSync(browser)
+  await inBrave(a, () => chrome.bookmarks.create({ parentId: '2', title: 'From the phone', url: 'https://phone.example/' }))
+  await signIn(a, user)
+
+  // Brave Sync is on: warning, or make this one the bridge
+  await a.page.getByRole('button', { name: 'Use this Brave as the bridge' }).click()
+  await a.page.getByRole('button', { name: 'Compare this Brave with Habits' }).click()
+  await a.page.getByRole('button', { name: 'Start sync' }).click()
+  await expect(a.page.getByRole('heading', { name: 'This Brave is the bridge' })).toBeVisible()
+  await shot(a.page, 'bridge')
+  await axeIsHappy(a.page)
+  expect(await living(user, 'bookmarks')).toMatchObject([{ title: 'From the phone', area: 'other' }])
+  expect(await inBrave(a, () => chrome.action.getBadgeText({}))).toBe('')
+
+  // the other Brave gets everything through it and doesn't sync itself
+  await signIn(b, user)
+  await expect(b.page.getByText(/^Synced through/)).toBeVisible()
+  await shot(b.page, 'via-bridge')
+  await axeIsHappy(b.page)
+
+  // in the app: rename it, make the second one a bridge, too → warning
+  await openSignedIn(app, user, '/#/settings/browser')
+  const rows = app.getByRole('region', { name: 'Your browsers' }).getByRole('group')
+  await expect(rows).toHaveCount(2)
+  const name = rows.first().getByRole('textbox')
+  await name.fill('Home PC')
+  await name.press('Enter')
+  await expect(app.getByRole('group', { name: 'Home PC' })).toBeVisible()
+  await expect(app.getByText(/^Synced through “Home PC”/)).toBeVisible()
+  await expect(app.getByRole('alert')).toHaveCount(0)
+  await shot(app, 'app-bridge')
+  await axeIsHappy(app)
+  await rows.last().getByRole('button', { name: 'Bridge' }).click()
+  await expect(app.getByRole('alert')).toContainText('Two bridges')
+  await shot(app, 'app-two-bridges')
+  await axeIsHappy(app)
+  await expect.poll(async () => (await browsersOf(user)).filter((row) => row.bridge)).toHaveLength(2)
+
+  // both pause: a change stays where it is
+  await inBrave(a, () => chrome.bookmarks.create({ parentId: '1', title: 'Later', url: 'https://later.example/' }))
+  await syncNow(a)
+  expect(await living(user, 'bookmarks')).toHaveLength(1)
+  expect(await inBrave(a, () => chrome.action.getBadgeText({}))).toBe('!')
+  const popup = await a.context.newPage()
+  await popup.setViewportSize({ width: 380, height: 700 })
+  await popup.goto(a.address('popup.html'))
+  await expect(popup.getByRole('region', { name: 'Two bridges' })).toContainText('This Brave (“Home PC”)')
+  await shot(popup, 'two-bridges')
+  await axeIsHappy(popup)
+
+  // one of them stops: the other goes on by itself
+  await b.page.reload()
+  await b.page.getByRole('button', { name: 'This Brave is not the bridge' }).click()
+  await expect(b.page.getByText('Synced through “Home PC”')).toBeVisible()
+  await expect(app.getByRole('alert')).toHaveCount(0)
+  await syncNow(a)
+  await expect.poll(async () => (await living(user, 'bookmarks')).map((row) => row.title).sort()).toEqual(['From the phone', 'Later'])
 })

@@ -70,10 +70,14 @@ export async function loadLists() {
   }
 }
 
-export async function currentRevision() {
-  const rows = check(await supabase.from('link_revisions').select('revision'))
-  return rows[0]?.revision ?? 0
+// "I'm here": Habits lists this browser and answers whether it is the bridge.
+export async function checkIn({ id, name, braveSync, syncOn }) {
+  const answer = check(await supabase.rpc('link_check_in', { browser_id: id, browser_name: name, uses_brave_sync: braveSync, is_syncing: syncOn }))
+  return { name: answer.name, bridge: answer.bridge, others: answer.other_bridges, revision: answer.revision }
 }
+
+export const changeBrowser = async (id, values) => check(await supabase.from('link_browsers').update(values).eq('id', id))
+export const forgetBrowser = async (id) => check(await supabase.from('link_browsers').delete().eq('id', id))
 
 export async function applyChanges(revision, changes) {
   return check(await supabase.rpc('apply_link_changes', { expected_revision: revision, changes }))
