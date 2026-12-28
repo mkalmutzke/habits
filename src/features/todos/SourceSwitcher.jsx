@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useMenu } from '../../shared/hooks/useMenu.js'
 import Icon from '../../shared/ui/Icon.jsx'
 import { describeSource, sourceOptions } from './sources.js'
 
@@ -6,49 +6,17 @@ import { describeSource, sourceOptions } from './sources.js'
 // listed and opens a list of every source – All, Important, Planned, each
 // group with its lists, then the other lists. Esc or a tap outside closes it.
 function SourceSwitcher({ value, onChange, lists, groups }) {
-  const [open, setOpen] = useState(false)
-  const rootRef = useRef(null)
-  const buttonRef = useRef(null)
+  const { open, setOpen, close, rootRef, buttonRef, onKeyDown } = useMenu('.source-option')
   const current = describeSource(value, lists, groups)
   const options = sourceOptions(lists, groups)
 
-  useEffect(() => {
-    if (!open) return
-    function close(event) {
-      if (!rootRef.current?.contains(event.target)) setOpen(false)
-    }
-    document.addEventListener('pointerdown', close)
-    return () => document.removeEventListener('pointerdown', close)
-  }, [open])
-
-  // when the list opens, the current choice gets the focus
-  useEffect(() => {
-    if (open) rootRef.current?.querySelector('[aria-current="true"]')?.focus()
-  }, [open])
-
   function choose(id) {
     onChange(id)
-    setOpen(false)
-    buttonRef.current?.focus()
-  }
-
-  function handleKeyDown(event) {
-    if (event.key === 'Escape' && open) {
-      event.stopPropagation()
-      setOpen(false)
-      buttonRef.current?.focus()
-    }
-    if (open && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
-      event.preventDefault()
-      const items = [...rootRef.current.querySelectorAll('.source-option')]
-      const index = items.indexOf(document.activeElement)
-      const next = items[(index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]
-      next?.focus()
-    }
+    close()
   }
 
   return (
-    <div ref={rootRef} className="source-switcher" onKeyDown={handleKeyDown}>
+    <div ref={rootRef} className="source-switcher" onKeyDown={onKeyDown}>
       <button
         ref={buttonRef}
         type="button"

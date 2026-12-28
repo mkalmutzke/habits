@@ -1,3 +1,4 @@
+import BackLink from '../../shared/ui/BackLink.jsx'
 import TaskList from '../../features/todos/TaskList.jsx'
 import { historyByDay } from './history.js'
 
@@ -7,6 +8,7 @@ function HistoryView({ todos, today, reminderText }) {
   const days = historyByDay(todos.tasks, today)
   return (
     <div className="list-page history-page">
+      <BackLink href="#/lists">Lists</BackLink>
       <header className="list-header">
         <h1 className="page-title">History</h1>
       </header>

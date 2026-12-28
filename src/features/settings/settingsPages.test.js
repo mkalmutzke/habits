@@ -4,7 +4,7 @@ import { DEFAULT_SETTINGS } from './useSettings.js'
 
 const now = new Date('2026-12-25T10:00:00Z')
 const states = (more = {}) =>
-  settingsStates({ settings: DEFAULT_SETTINGS, habitGroups: [], calendars: [], servers: [], latestReports: new Map(), pushOnThisDevice: false, email: 'me@example.com', version: '1.2.3', now, problems: 0, ...more })
+  settingsStates({ settings: DEFAULT_SETTINGS, habitGroups: [], calendars: [], servers: [], latestReports: new Map(), pushOnThisDevice: false, email: 'me@example.com', version: '1.2.3', now, problems: 0, browsers: [], ...more })
 const found = (query) => searchSettings(query).flatMap((group) => group.pages)
 
 describe('Settings pages (v4.3)', () => {

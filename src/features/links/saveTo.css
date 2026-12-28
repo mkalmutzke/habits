@@ -1,0 +1,49 @@
+.save-to {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.save-to legend {
+  margin-bottom: 8px;
+  padding: 0;
+}
+
+.save-to-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-family: var(--font-display);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.save-to-option input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--amber);
+}
+
+.save-to-option:has(:checked) {
+  border-color: var(--amber);
+  background: color-mix(in srgb, var(--amber) 16%, transparent);
+}
+
+.save-to-option:has(:focus-visible) {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+
+.save-to-option input:focus-visible {
+  outline: none;
+}

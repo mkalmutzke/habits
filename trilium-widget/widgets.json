@@ -7,6 +7,15 @@
     { "title": "Shopping", "page": "shopping", "icon": "bx bx-cart" },
     { "title": "Habits", "page": "habits", "icon": "bx bx-calendar-check" },
     {
+      "title": "Lists",
+      "page": "lists",
+      "icon": "bx bx-list-ul",
+      "children": [
+        { "title": "Bookmarks", "part": "bookmarks", "icon": "bx bx-bookmark" },
+        { "title": "Reading list", "part": "reading", "icon": "bx bx-book-open" }
+      ]
+    },
+    {
       "title": "Briefs",
       "page": "briefs",
       "icon": "bx bx-news",

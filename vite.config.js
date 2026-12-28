@@ -24,6 +24,8 @@ export default defineConfig({
         start_url: '/#/today',
         scope: '/',
         display: 'standalone',
+        // v4.4: Share → Habits on the phone saves a page (src/features/links)
+        share_target: { action: '/', method: 'GET', params: { title: 'share_title', text: 'share_text', url: 'share_url' } },
         background_color: '#13120f',
         theme_color: '#13120f',
         icons: [
@@ -47,7 +49,7 @@ export default defineConfig({
     env: { TZ: 'Europe/Zurich' },
     // Unit and component tests. Component tests switch to a simulated browser
     // with a `// @vitest-environment jsdom` line at the top of the file.
-    include: ['src/**/*.test.{js,jsx}', 'supabase/functions/_shared/**/*.test.js', 'trilium-widget/**/*.test.js'],
+    include: ['src/**/*.test.{js,jsx}', 'supabase/functions/_shared/**/*.test.js', 'trilium-widget/**/*.test.js', 'extension/**/*.test.js'],
     setupFiles: ['./src/test/setup.js'],
   },
 })

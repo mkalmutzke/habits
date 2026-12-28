@@ -12,6 +12,10 @@ export const DATABASE_TABLES = [
   { group: 'To-dos', name: 'todo_steps', what: 'Steps of a task', columns: 'task_id · title · done', since: 'v2' },
   { group: 'To-dos', name: 'todo_reminders', what: 'One reminder per task, at a moment', columns: 'task_id · remind_at · channels · status', since: 'v2' },
   { group: 'What’s up?', name: 'shopping_items', what: 'The shopping list', columns: 'title · ticked_at · position', since: 'v3' },
+  { group: 'Bookmarks', name: 'bookmarks', what: 'Bookmarks and their folders, the same in every Brave with the extension; deleted ones are kept 30 days', columns: 'parent_id / area · kind · title · url · position · deleted_at', since: 'v4.4' },
+  { group: 'Bookmarks', name: 'reading_items', what: 'The reading list; deleted pages are kept 30 days', columns: 'url · title · read_at · deleted_at', since: 'v4.4' },
+  { group: 'Bookmarks', name: 'link_revisions', what: 'A number that goes up with every change of the two tables, so the browser extension knows when to sync', columns: 'revision', since: 'v4.4' },
+  { group: 'Bookmarks', name: 'link_browsers', what: 'Every browser with the extension: the name you gave it, and whether it is the bridge to Brave Sync', columns: 'name · bridge · brave_sync · sync_on · last_seen_at', since: 'v4.4' },
   { group: 'IBKR', name: 'portfolio_snapshots', what: 'One snapshot of your IBKR portfolio per trading day (kept 400 days), written by the server', columns: 'as_of · nav · cash · day_change · day_twr · twr (YTD)', since: 'v3.4' },
   { group: 'IBKR', name: 'portfolio_positions', what: 'The holdings of a snapshot (kept 7 days), in CHF', columns: 'symbol · quantity · value_base · prev_close_price · cost_basis_base', since: 'v3.4' },
   { group: 'Garmin', name: 'garmin_days', what: 'One Garmin daily summary per day (kept 365 days), written by the server', columns: 'day · steps · step_goal · resting_hr', since: 'v3.5' },
@@ -37,5 +41,6 @@ export const RELATIONS = [
   'briefs (one row per kind – only the latest)',
   'servers → server_reports (v3.8)',
   'calendar_sources → calendar_events (v3.9)',
+  'bookmarks → bookmarks (a folder and what is in it), reading_items (v4.4)',
   'every table → your account (user_id), deleted with it',
 ]

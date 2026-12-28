@@ -7,9 +7,10 @@ const rule = (source) => vercel.headers.find((entry) => entry.source === source)
 const header = (entry, key) => entry.headers.find((h) => h.key === key)?.value
 
 describe('framing rules (vercel.json)', () => {
-  it('only Trilium may show /embed.html in a frame', () => {
+  // https://localhost is the inside of the Trilium phone app (v4.4), not a website
+  it('only Trilium and its phone app may show /embed.html in a frame', () => {
     const embed = rule('/embed.html')
-    expect(header(embed, 'Content-Security-Policy')).toContain(`frame-ancestors ${widgets.triliumOrigin};`)
+    expect(header(embed, 'Content-Security-Policy')).toContain(`frame-ancestors ${widgets.triliumOrigin} https://localhost;`)
     expect(header(embed, 'X-Frame-Options')).toBeUndefined()
   })
 

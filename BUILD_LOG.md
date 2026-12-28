@@ -2088,3 +2088,476 @@ gh api -X PUT repos/mkalmutzke/habits/pulls/51/merge -f merge_method=merge      
 **Result:** v4.3.0 is in `main`; Vercel publishes it. In production the calendars, Garmin, IBKR and the reminders ran without an error, the 5-minute check works with real answers, and there are no false warnings. To see it: Settings → Status and errors.
 **Issues & fixes:** On `habits-test` the notifier found a real problem at once: the test project's calendar address gives "404" (nothing there any more). It only concerns the test project; paste a new address there or remove the calendar. The security check shows only known notes: six functions that signed-in users are meant to call, and the switched-off check for leaked passwords.
 **Commit:** `docs: v4.3.0 released (Step 70)`
+
+### Step 71 – Design: bookmarks, reading list and the Brave extension (v4.4)
+**Date:** 2026-12-27 22:20
+**Request:** Owner: a Brave extension that keeps bookmarks and a reading list in sync with Habits, both also editable in the app and in Trilium (desktop and phone). Later messages: no AI sorting; a dropdown on the Lists page; import and export; two-way sync if the bookmarks bar can't be replaced; approach 3 (sync everything); one branch and one merge instead of many pull requests.
+**Why:** This step only fixes the design; no code yet. An extension can't replace Brave's bookmarks bar, so its contents are synced instead. The full design:
+
+Status: waiting for the owner's approval. Points marked (call) were decided by Claude and are open to change.
+
+#### What it is for
+
+One collection of bookmarks and one reading list that belong to the owner, not to a single browser. They are the same in every Brave, and can be changed in the Habits app (phone and desktop) and in Trilium.
+
+**It has failed if** a sync loses or doubles bookmarks, even if everything else works. Safety therefore comes before speed.
+
+**Not included:** AI sorting (removed by the owner), a replacement for Brave's bookmarks bar (extensions can't do that), saved copies of page contents, the Chrome/Brave web store, extensions on the phone.
+
+#### Approaches considered
+
+| | Syncs by itself | Trade-off |
+|---|---|---|
+| 1. The bookmarks bar only | Bar | Other bookmarks and reading list only on demand |
+| 2. One "Habits" folder on the bar | That folder | Safest, but the bar is only partly Habits |
+| **3. Everything (owner's choice)** | Bar, other bookmarks, reading list | Nothing to press, but a mistake spreads furthest, so the safety rules below matter most |
+
+#### The app
+
+- **Lists page:** a dropdown at the top: *Default* (the page as it is today), *Bookmarks*, *Reading list*. The choice changes the whole page. Each device remembers its last choice (call).
+- **Bookmarks:** the same folders as in Brave (Bookmarks bar, Other bookmarks, folders inside folders), with search. Add, edit, move, reorder and delete bookmarks and folders.
+- **Reading list:** Unread and Read, newest first, with search. Add, rename, mark as read or unread, copy to bookmarks, delete.
+- **Recently deleted:** at the bottom of both views. Items can be restored for 30 days, then they are removed for good.
+- Only web addresses (http and https) open from the app. Other entries, such as bookmarklets (small scripts saved as bookmarks) or `brave://` pages, are kept and synced but shown as plain text (call: safety).
+- As everywhere in the app, changes need a connection; offline you can look but not edit.
+
+#### Trilium
+
+- A new note **Lists** with the subnotes **Bookmarks** and **Reading list**. "Lists" shows both next to each other, a subnote shows one.
+- **Phone app:** the Habits pages may today only be shown inside `notes.mkalmutzke.com`. The official Android app shows its pages from its own internal address (`https://localhost`), so that address is allowed too. All existing pages (To-Do, Shopping, Habits, Briefs, Stats) and the new ones get a layout for narrow screens. You sign in once inside the Trilium phone app.
+- Risk: this could only be read in Trilium's source code, not tried. The owner tests it on the phone early, before the layouts are finished. If the app blocks embedded pages in another way, we decide again.
+- After the release the owner imports the widget package again.
+
+#### The Brave extension
+
+**Window behind the toolbar button:** save this page as *Read later* or *Bookmark* (with a folder), search both lists, see the sync status, Import, Export, Settings. There is also a keyboard shortcut and a right-click "Save link to Habits". Saving a page that is already on the reading list doesn't add it twice. Saves made offline are sent later.
+
+**Sign-in:** with the email code, once per browser, as in the app.
+
+**Permissions:** bookmarks, reading list, its own storage, a timer, the right-click menu, the current tab when you click the button, and the Habits server. It can't read the pages you visit.
+
+**Sync, for each browser:**
+- A switch "Keep this Brave in sync". You turn it on after signing in; the window first shows what will happen ("120 from this Brave, 85 from Habits, 40 the same").
+- Changes made in Brave reach Habits within seconds. Changes made elsewhere reach Brave within about a minute, because Brave puts extensions to sleep and a timer wakes them.
+- Brave Sync must have *Bookmarks* and *Reading list* turned off, otherwise two syncs change the same items. The extension says so during setup.
+
+**Import and Export:**
+- *Import from this Brave:* adds what Habits doesn't have yet. Works in any number of browsers.
+- *Export to this Brave:* adds and updates. Before removing items that exist only in Brave, it shows them and asks.
+- *Export to a file:* the standard bookmarks HTML file that other browsers can import. The reading list is a folder in it.
+- With sync on, the first two are rarely needed; they are the way to work in a browser where sync stays off.
+
+**Installing:** Settings → Browser extension offers a ZIP file and a short guide. Unpack it, open `brave://extensions`, turn on developer mode, choose "Load unpacked". To update, replace the files in the same folder and press reload.
+
+#### Safety rules of the sync
+
+1. **The first sync only merges.** It never deletes. The same address in the same folder counts as one bookmark; the same address in two folders stays two.
+2. **The extension remembers the last synced state** and compares both sides with it, so it knows a deletion from an addition and doesn't react to its own changes.
+3. **Changed on both sides:** the version in Habits wins. **Deleted on one side, changed on the other:** the item stays.
+4. **Brake:** if one sync would delete more than 20 items, on either side, it stops, shows the list and asks (call: 20).
+5. **An empty or failed answer never counts as "everything was deleted".** A sync only starts once the complete list has been loaded.
+6. **A backup first:** before the first sync and before every confirmed large deletion, the extension offers the HTML file as a backup.
+7. **After a long break** (a browser that wasn't used for more than 30 days), a complete comparison runs, so old deleted items don't come back.
+
+#### For the builder
+
+- Two tables: bookmarks (a tree: folder or link, parent, area bar/other/mobile, title, address, position, deleted time) and reading items (address unique per user, title, read time, deleted time). Same rules as the other tables: own rows only, explicit grants, additive migration. A folder and its contents are deleted and restored together.
+- Bookmark ids differ in every browser: each extension keeps its own list "Brave id ↔ Habits id".
+- Folders can be found by Brave's folder type, never by name (names depend on the language).
+- More than 1000 rows must load completely (the server returns 1000 at a time).
+- An import writes in batches and sends one live message per batch, not one per bookmark.
+- The merge rules are plain functions without browser code, with tests for every safety rule.
+- The extension lives in its own folder in this repository and is built with the app, as the Trilium package is. A test version talks to `habits-test`, the released one to production.
+- Automatic test: Chromium with the extension in two separate profiles, syncing through the local database.
+
+#### How it is built: one branch, one merge
+
+- **A branch, not a fork.** A fork is a second copy of the whole repository, meant for people without write access. A branch gives the same separation without that extra work.
+- Everything is built on `claude/epic-archimedes-6boy54`. `main`, and so the live app, stays unchanged until the end.
+- **One draft pull request** into `main`, opened with the first code. The automatic checks then run on every push, but nothing can be merged by accident. **One merge** at the end.
+- One commit per step with its build-log entry, so the history can still be followed and one step can be undone.
+- Changes that reach `main` in the meantime are merged into the branch regularly.
+- The trade-off: one large pull request is harder to review than five small ones. The test points below make up for that.
+- `CLAUDE.md` currently asks for one pull request per step; that line changes with the first code commit.
+
+| Step | What | The owner tests |
+|---|---|---|
+| 1 | Short trial: reading list and bookmarks in real Brave, a Habits page in the Trilium phone app | both, on their own devices |
+| 2 | Tables, Lists page with dropdown | the preview |
+| 3 | Trilium notes and phone layouts | Trilium on desktop and phone |
+| 4 | Extension: sign-in, saving, import, export | one Brave |
+| 5 | Two-way sync with the safety rules | two Braves, with a backup, against `habits-test` |
+| 6 | Sharing from the phone: Share → Habits | phone |
+| 7 | Release: database first, then the app | the live app |
+
+Changes to `habits-test`, to production and the final merge each need the owner's OK.
+
+**Commands run:**
+```bash
+git add BUILD_LOG.md
+git commit                      # message: see below
+git push -u origin claude/epic-archimedes-6boy54
+```
+
+**Files changed:**
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** A design for the owner to approve. Nothing in the app changes yet.
+**Issues & fixes:** Found while checking: Trilium's Android app shows its pages from `https://localhost`, which the app's framing rule blocks – so today no Habits page can appear there.
+**Commit:** `docs: design for bookmarks, reading list and the Brave extension (Step 71)`
+
+### Step 72 – Design addition: a warning while Brave Sync is on
+**Date:** 2026-12-27 22:40
+**Request:** Owner: after installing the extension, show a visible warning as long as Brave Sync isn't turned off for bookmarks and the reading list.
+**Why:** Two syncs changing the same items could double or lose them. This replaces the one-time hint in the design of Step 71:
+
+**Warning about Brave Sync:**
+- *Bookmarks:* Brave tells extensions whether bookmarks are synced by the browser. While that is on, the extension shows the warning and **the Habits sync of bookmarks stays paused**. The warning goes away by itself once it is turned off, and comes back if it is ever turned on again.
+- *Reading list:* Brave doesn't tell extensions this. The warning therefore stays, and the reading list sync stays paused, until you tick "I turned off Reading list in Brave Sync", once per browser. The extension can't notice if it is turned on again later (known limit).
+- *Where you see it:* a setup page opens right after installing; after that a red "!" on the toolbar button and a red bar at the top of the extension's window, with the steps and a button to Brave's sync settings.
+- Saving, Import and Export to a file still work while the warning shows. Export to this Brave waits, because it changes Brave's lists too.
+
+The bookmarks check was found in the source code of Chromium (the browser Brave is built on); the trial (step 1 of the plan) checks it in real Brave.
+
+**Commands run:**
+```bash
+git add BUILD_LOG.md
+git commit                      # message: see below
+git push -u origin claude/epic-archimedes-6boy54
+```
+
+**Files changed:**
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** The design now has the warning. Still no code; waiting for the owner's approval.
+**Issues & fixes:** Brave Sync's state for the reading list can't be read by an extension, so that half needs a confirmation by hand.
+**Commit:** `docs: design – warning while Brave Sync is on (Step 72)`
+
+### Step 73 – Mockups for v4.4: Lists page, Trilium and the Brave extension
+**Date:** 2026-12-27 23:30
+**Request:** Owner: the design (Steps 71–72) looks good; make some mockups first.
+**Why:** Seeing the screens before any code makes changes cheap. The mockups use the app's own colours, fonts and shapes. They are on a private canvas, not in the repository: https://claude.ai/artifact/KaVD6HLSmQtYScZbRxRMda
+
+- **App (phone):** the dropdown next to the title "Lists" with Default, Bookmarks and Reading list; these three screens can be clicked.
+- **Trilium:** the note "Lists" on the desktop with both lists side by side, and "Reading list" in the phone app.
+- **Extension:** setup page, warning while Brave Sync is on, saving a page, import and export, preview of the first sync, safety stop for a large deletion.
+
+**Commands run:**
+```bash
+git add BUILD_LOG.md
+git commit                      # message: see below
+git push -u origin claude/epic-archimedes-6boy54
+```
+
+**Files changed:**
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** Eleven screens to review on the canvas. Links and numbers in them are sample data. Nothing in the app changes yet.
+**Issues & fixes:** On the first version the rows of the Default view were squashed and the setup page had empty space; both fixed on the canvas.
+**Commit:** `docs: mockups for lists and the Brave extension (Step 73)`
+
+### Step 74 – Mockup change: "Default" is now called "ToDo’s"
+**Date:** 2026-12-27 23:35
+**Request:** Owner (comment on the mockups): rename "Default" to "ToDo's".
+**Why:** The name says what the view shows, and matches the "ToDo’s" section on What's up?. This replaces the name *Default* in the design of Step 71; everything else there stays the same.
+
+**Commands run:**
+```bash
+git add BUILD_LOG.md
+git commit                      # message: see below
+git push -u origin claude/epic-archimedes-6boy54
+```
+
+**Files changed:**
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** The dropdown on the Lists page reads ToDo’s, Bookmarks, Reading list on all three phone mockups. Nothing in the app changes yet.
+**Issues & fixes:** None.
+**Commit:** `docs: rename Default to ToDo’s in the lists design (Step 74)`
+
+### Step 75 – Mockup change: a simpler window for saving a page
+**Date:** 2026-12-27 23:40
+**Request:** Owner (comment on the mockups): keep saving a page simple – remove "Read next" and the search bar, and choose between bookmark and reading list with radio buttons.
+**Why:** The window has one job: save this page. This replaces the first paragraph about the extension's window in Step 71:
+
+- Two radio buttons, *Reading list* and *Bookmarks*, then *Save*. *Reading list* is chosen at the start, so the usual case stays one click on Save (Claude's choice, open to change).
+- The folder menu appears only when *Bookmarks* is chosen.
+- No search in the extension; searching happens in Habits and Trilium.
+- The warning window has one button, "Save this page", in place of the two old ones, so saving looks the same everywhere.
+
+**Commands run:**
+```bash
+git add BUILD_LOG.md
+git commit                      # message: see below
+git push -u origin claude/epic-archimedes-6boy54
+```
+
+**Files changed:**
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** The mockup "Saving a page" can be tried on the canvas: choose, save, undo. Nothing in the app changes yet.
+**Issues & fixes:** The empty radio button first looked filled in on the dark background; fixed on the canvas.
+**Commit:** `docs: simpler save window in the extension design (Step 75)`
+
+### Step 76 – Mockup change: "Bookmarks" is preselected when saving a page
+**Date:** 2026-12-27 23:42
+**Request:** Owner (comment on the mockups): preselect bookmark.
+**Why:** The owner saves bookmarks more directly this way: one click on Save. This replaces Claude's choice in Step 75 (*Reading list* preselected). The folder menu therefore shows at once, with "Bookmarks bar" chosen; it disappears when *Reading list* is picked.
+
+**Commands run:**
+```bash
+git add BUILD_LOG.md
+git commit                      # message: see below
+git push -u origin claude/epic-archimedes-6boy54
+```
+
+**Files changed:**
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** The mockup "Saving a page" opens with Bookmarks chosen. Nothing in the app changes yet.
+**Issues & fixes:** None.
+**Commit:** `docs: preselect Bookmarks in the save window (Step 76)`
+
+### Step 77 – Mockup change: smaller options, side by side, when saving a page
+**Date:** 2026-12-27 23:44
+**Request:** Owner (comment on the mockups): make the two options smaller and place them next to each other.
+**Why:** The window gets shorter and is read at a glance. *Bookmarks* is now on the left, because it is the preselected one (Claude's choice, open to change). The small icons in the options are gone; the buttons stay 44 pixels high, so they are still easy to hit.
+
+**Commands run:**
+```bash
+git add BUILD_LOG.md
+git commit                      # message: see below
+git push -u origin claude/epic-archimedes-6boy54
+```
+
+**Files changed:**
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** A more compact mockup "Saving a page". Nothing in the app changes yet.
+**Issues & fixes:** None.
+**Commit:** `docs: save options side by side in the extension design (Step 77)`
+
+### Step 78 – v4.4: bookmarks and reading list in the app
+**Date:** 2026-12-28 00:20
+**Request:** Owner: the design and the mockups are fine, go ahead with the implementation.
+**Why:** The browser extension (Step 80) needs a place where bookmarks and the reading list live. Decisions: the page *Lists* gets a dropdown – ToDo’s (as before), Bookmarks, Reading list. Bookmarks keep Brave's three places (bar, other, mobile) and its folders. The extension reads both lists in one answer with a **revision** (a counter that goes up with every change) and sends all its changes in one go; if somebody changed something in between, the database refuses and the extension works it out again. So two browsers can't overwrite each other. Deleted items stay restorable for 30 days. From now on: one branch and one draft pull request for the whole version (owner), `CLAUDE.md` says so.
+
+**Commands run:**
+```bash
+npm run db:reset                 # local test database only: applies the new migration
+npx vitest run && npx oxlint
+npx playwright test links --project=phone --trace off
+git add <the files below>
+git commit
+```
+
+**Files changed:**
+- `supabase/migrations/20261228100000_v4_4_bookmarks.sql` – created: tables `bookmarks`, `reading_items`, `link_revisions`, their access rules and functions.
+- `supabase/tests/database/27_bookmarks.test.sql` – created: 36 database tests.
+- `src/features/links/` – created: both pages, add/edit windows, search, deleted items, saving from the phone's Share menu.
+- `src/shared/hooks/useMenu.js` – created: the small-menu behaviour, now shared; `src/features/todos/SourceSwitcher.jsx` uses it too.
+- `src/App.jsx`, `src/AppHeader.jsx`, `src/storage/preferences.js`, `src/shared/data/*`, `src/shared/ui/Icon.jsx`, `src/features/about/databaseTables.js`, `vite.config.js` – modified: the dropdown, live updates, icons, the Share menu entry.
+- `e2e/links.spec.js` – created: browser tests. `CLAUDE.md` – modified: the new way of working.
+
+**Result:** Lists → dropdown → Bookmarks or Reading list. On the phone, Share → Habits saves a page. The order is changed with *Move up / Move down* in the edit window, not by dragging. The cloud databases don't have the new tables yet.
+**Issues & fixes:** The dropdown made the header 10 pixels taller, so the page jumped when switching tabs (found by an existing test) – it no longer adds height.
+**Commit:** `feat: bookmarks and reading list on the Lists page (Step 78)`
+
+### Step 79 – v4.4: Trilium note "Lists", and all notes usable on the phone
+**Date:** 2026-12-28 00:25
+**Request:** Owner: a new Trilium node Lists with the subnotes Bookmarks and Reading list; all Habits notes usable in the Trilium phone app.
+**Why:** The phone app shows its pages from the address `https://localhost` inside the app, which our security rules refused. That address is now allowed for `embed.html` only – the sign-in is still needed. On a narrow screen the To-Do page put three columns on top of each other; now it shows one at a time.
+
+**Commands run:**
+```bash
+docker run -d --name trilium-test -p 8080:8080 triliumnext/trilium:v0.108.0
+node scripts/trilium-local.mjs
+npm run test:trilium             # imports the package into a real Trilium
+git add <the files below>
+git commit
+```
+
+**Files changed:**
+- `src/embed/lists/` – created: the Lists page for Trilium; `src/embed/pages.js`, `registry.js`, `pages.test.js` – modified: it is known there.
+- `src/embed/todos/*`, `src/embed/briefs/briefsPage.css`, `src/embed/shopping/shoppingPage.css` – modified: narrow screens.
+- `trilium-widget/widgets.json`, `package.test.js`, `README.md` – modified: the new notes.
+- `vercel.json`, `src/vercelHeaders.test.js` – modified: the phone app's address is allowed.
+- `e2e/embed.spec.js` – modified: a narrow To-Do note starts with the lists.
+
+**Result:** The package has the note Lists with two subnotes. To get them: import the new package, then delete the old "Habits app" folder. Not tested on a real phone yet.
+**Issues & fixes:** Two older tests stored "today" by the database's clock (UTC) and failed between midnight and 01:00 Swiss time – they now use the Swiss day.
+**Commit:** `feat: Trilium note Lists and phone layouts (Step 79)`
+
+### Step 80 – v4.4: the browser extension with two-way sync
+**Date:** 2026-12-28 00:35
+**Request:** Owner: save pages from Brave, import, export, and keep bookmarks bar, folders and reading list the same in every Brave and in Habits – with a visible warning while Brave Sync is on.
+**Why:** An extension can't replace Brave's bookmarks bar, so Brave's own bookmarks are kept in sync instead (owner's choice 3). How it decides: it remembers what both sides had after the last sync, so it can tell "deleted here" from "added there". Both changed the same thing → Habits counts; deleted on one side but changed on the other → it stays; first sync → it only adds. More than 20 deletions, or everything at once → it stops and asks. Only one part of the extension talks to Habits, and it asks Brave for as few rights as possible: it can't read the pages you visit, only the current one when you click. No new package was needed.
+
+**Commands run:**
+```bash
+npm version 4.4.0 --no-git-tag-version
+node extension/build.mjs
+npx oxlint && npx vitest run
+npm run build && npm run check:separation
+npx playwright test --trace off
+git add <the files below>
+git commit
+git push -u origin claude/epic-archimedes-6boy54
+```
+
+**Files changed:**
+- `extension/src/sync/` – created: the sync rules as plain functions, with tests (also 150 random mixes of changes in three browsers).
+- `extension/src/` – created: `brave.js` (Brave's lists), `habits.js` (connection), `engine.js` (one sync), `background.js` (timer, right-click menu, queue while offline), `bookmarksFile.js` (export file), `ui/` (the windows).
+- `extension/build.mjs`, `manifest.js`, `popup.html`, `setup.html` – created: builds the extension and its download before every app build.
+- `src/features/browserExtension/`, `src/features/settings/settingsPages.js`, `SettingsView.jsx` – Settings → Browser extension: download and guide.
+- `src/features/triliumWidgets/triliumWidgets.css` – modified: the steps of both guides show their numbers.
+- `e2e/extension.spec.js` – created: the real extension in two separate browsers. `e2e/settings.spec.js`, `e2e/shell.spec.js`, `AboutPage.test.jsx` – modified: one more page, new version.
+- `package.json`, `package-lock.json` (4.4.0), `playwright.config.js`, `vite.config.js`, `.gitignore`, `README.md`, `docs/NEXT_SESSION.md` – modified.
+
+**Result:** `npm run build`, then load `dist-extension/` in brave://extensions, or use Settings → Browser extension. All unit, database and browser tests pass.
+**Issues & fixes:** Not testable here: real Brave (its reading list and whether it reports that Brave Sync is on) – the owner's trial. A test took the sign-in code of the other browser; it now waits for its own email.
+**Commit:** `feat: browser extension with two-way sync (Step 80)`
+
+### Step 81 – v4.4: new tables on the test project
+**Date:** 2026-12-28 08:29
+**Request:** Owner: apply all changes to habits-test.
+**Why:** The preview and the extension "Habits (test)" talk to the test project, so it needs the new tables before the trial. Only `habits-test` was changed; production waits for the release. The cloud container can't log in with the Supabase command line, so Claude used the Supabase connection, as in Step 70. There is one migration and no changed Edge Function in v4.4.
+
+**Commands run:**
+```text
+On habits-test (project checked by name first):
+1. list the migrations: everything up to v4.3 was there, only the new one was missing
+2. 20261228100000_v4_4_bookmarks.sql – in one transaction, its text compared with the file by checksum, recorded under its own number (a later "supabase db push" won't run it again)
+3. checks: access rules, functions, the daily job; a trial run as a signed-in user, rolled back; security check
+```
+```bash
+git add BUILD_LOG.md docs/NEXT_SESSION.md
+git commit
+git push origin claude/epic-archimedes-6boy54
+```
+
+**Files changed:**
+- `docs/NEXT_SESSION.md` – modified: the next step is the owner's trial.
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** Bookmarks, the reading list and the extension can be tried with the pull request's preview. In the trial run both lists were saved and read, and a change based on an old state was refused.
+**Issues & fixes:** The security check notes three more functions that signed-in users may call (`apply_link_changes`, `delete_bookmarks`, `restore_bookmark`). That is intended: each one works only on the caller's own rows.
+**Commit:** `docs: v4.4 tables on habits-test (Step 81)`
+
+### Step 82 – v4.4: where to put the extension's folder
+**Date:** 2026-12-28 11:15
+**Request:** Owner: stay with the folder for now, and add a recommended place for it on Windows, Linux and Android (if possible).
+**Why:** Brave doesn't copy an unpacked extension; it reads the folder at every start, so the folder must stay where it is. The guide said "Documents", but on Windows that folder is often in OneDrive, which may take files off the disk – a folder directly in the user folder is safer. On Linux a hidden folder can be out of reach for Brave. Brave for Android has no extensions; there the app itself does the job. Alternative for later: the Chrome Web Store (updates by itself, but needs a developer account and a review of each version) – the owner decided against it for now.
+
+**Commands run:**
+```bash
+npm run db:start                 # local test database, to look at the page
+npx oxlint && npx vitest run
+npm run build && npm run check:separation
+git add <the files below>
+git commit
+git push origin claude/epic-archimedes-6boy54
+```
+
+**Files changed:**
+- `src/features/browserExtension/BrowserExtensionSettings.jsx` – modified: the place for each system, and which folder to choose in Brave.
+- `src/features/browserExtension/browserExtension.css` – created: how that list looks.
+- `src/features/browserExtension/BrowserExtensionSettings.test.jsx` – created: checks the guide.
+- `README.md` – modified: the same places.
+
+**Result:** Settings → Browser extension, step 2, shows Windows, Linux and Android.
+**Issues & fixes:** None.
+**Commit:** `docs: recommended folder for the browser extension (Step 82)`
+
+### Step 83 – v4.4: the bridge, so bookmarks reach the phone
+**Date:** 2026-12-28 11:45
+**Request:** Owner: build the bridge setup, with its settings in the Habits app, a name for each Brave, setup instructions, and a warning when two computers are the bridge.
+**Why:** Brave on Android has no extensions, so a bookmark saved there with the ★ can't reach Habits directly. Brave Sync can carry it to a computer, though, and there the extension passes it on (and back). That only works safely with exactly **one** such computer: two would change the same bookmarks twice. So Habits now keeps a list of the browsers with the extension. Before every sync a browser asks Habits "am I the bridge, and is there another one?". With two bridges all of them pause, and both the app and the extension warn. A new bridge starts with a sync that only adds. An extension can't read the computer's name; it suggests "Brave on Windows" and the owner chooses the name. Alternative: allow only one bridge in the database (the second switch would fail) – not chosen, because the owner asked for a warning, and pausing is just as safe.
+
+**Commands run:**
+```bash
+npx supabase migration up --local     # the new table, local test database only
+npx oxlint && npx vitest run
+npm run db:reset                      # empties the local test database
+# all files in supabase/tests/database with psql in the local database container
+npm run build && npm run check:separation
+npm run dev:push-keys
+npx playwright test --trace off --workers=3
+docker start supabase_edge_runtime_habit-tracker   # see Issues
+npx playwright test --trace off --workers=3 e2e/{calendars,dawn,embed,habit-reminders,issues,reminders,servers}.spec.js
+git add <the files below>
+git commit
+git push origin claude/epic-archimedes-6boy54
+```
+
+**Files changed:**
+- `supabase/migrations/20261228150000_v4_4_bridge.sql` – created: table `link_browsers` (own rows only) and the function `link_check_in` ("I'm here").
+- `supabase/tests/database/28_bridge.test.sql` – created: 15 checks, also that nobody reaches another person's browsers.
+- `extension/src/sync/mode.js`, `mode.test.js` – created: the rule that decides whether a Brave may sync.
+- `extension/src/` `background.js`, `engine.js`, `brave.js`, `habits.js`, `store.js` – modified: check in, sync as the bridge, pause with two.
+- `extension/src/ui/` `parts.jsx`, `Popup.jsx`, `Settings.jsx`, `Setup.jsx`, `useExtension.js`, `extension.css` – modified: "Use this Brave as the bridge", the warning, the name.
+- `src/features/browserExtension/` `BrowserList.jsx`, `BridgeGuide.jsx`, `BridgeWarning.jsx`, `browsers.js`, `browsers.test.js`, `useBrowsers.js` – created: the list, the instructions, the warning.
+- `src/features/browserExtension/` `BrowserExtensionSettings.jsx`, `.test.jsx`, `browserExtension.css` – modified: the page with all three parts.
+- `src/features/links/BookmarksView.jsx`, `ReadingView.jsx` – modified: show the warning there, too.
+- `src/App.jsx`, `src/features/settings/` `SettingsView.jsx`, `settingsPages.js`, `settingsPages.test.js`, `src/shared/data/tables.js`, `src/features/about/databaseTables.js` – modified: load the new table; the row in Settings shows the bridge.
+- `e2e/extension.spec.js` – modified: a test with two real browsers.
+- `README.md`, `docs/NEXT_SESSION.md` – modified.
+
+**Result:** Settings → Browser extension shows "Your browsers" with name and bridge switch, and the steps for the phone. **Not yet on habits-test or production:** the new table needs the owner's OK first. Not tested: real Brave Sync with a phone (the test only pretends that Brave Sync is on).
+**Issues & fixes:** An open window of the extension noticed a change made in the app only after up to a minute → it now asks Habits when it opens. Eight end-to-end tests failed because the local server functions weren't running (the container had stopped when the machine paused) → started it again; all tests in those seven files pass.
+**Commit:** `feat: bridge between Brave Sync and Habits (Step 83)`
+
+### Step 84 – v4.4: the bridge's table on habits-test
+**Date:** 2026-12-28 11:45
+**Request:** Owner: "okay apply the db changes."
+**Why:** The preview of the app uses the test project (habits-test). Without the new table and function the extension there can't sync, so the owner couldn't try the bridge. Production stays as it is until the release.
+
+**Commands run:**
+```sql
+-- through the Supabase connection, project habits-test (name and id checked first), in one transaction:
+-- 1. compare the text with the file (md5 c11ba92eb47c11cffb34e9f39dacbf3e)
+-- 2. run supabase/migrations/20261228150000_v4_4_bridge.sql
+-- 3. note it as applied:
+insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261228150000', 'v4_4_bridge', …);
+-- then: read the rights, a trial run that undoes itself, and Supabase's security check
+```
+```bash
+git add BUILD_LOG.md docs/NEXT_SESSION.md
+git commit
+git push origin claude/epic-archimedes-6boy54
+```
+
+**Files changed:**
+- `docs/NEXT_SESSION.md` – modified: both migrations are on habits-test, not on production.
+
+**Result:** The bridge can be tried with the preview. Checked: people reach only their own browsers, signed-out visitors nothing; in the trial run two bridges saw each other, and after removing one only one was left. The security check lists `link_check_in` like our other functions for signed-in users: intended, the function checks whose browser it is.
+**Issues & fixes:** None.
+**Commit:** `docs: bridge table on habits-test (Step 84)`
+
+### Step 85 – Release v4.4.0
+**Date:** 2026-12-28 12:00
+**Request:** Owner: "okay looks good, go ahead and apply everything to the prod version".
+**Why:** The new app and the extension expect the new tables, so the database comes first and the app second. Both migrations only add things; the old app keeps working in between. Everything had been on habits-test before.
+
+**Commands run:**
+```text
+On production (through the Supabase connection; project name and id checked first):
+1. migrations 20261228100000 and 20261228150000 – each in one transaction, its text compared with the file by checksum
+2. read the rights of the four new tables, the daily clean-up job and the list of applied migrations
+3. a trial run that undoes itself (2 bookmarks, 1 reading item, an outdated change, two bridges); Supabase's security check
+```
+```bash
+git add BUILD_LOG.md docs/NEXT_SESSION.md
+git commit
+git push origin claude/epic-archimedes-6boy54
+gh api -X POST repos/mkalmutzke/habits/pulls/54/ccr/ready_for_review            # no longer a draft
+gh api -X PUT repos/mkalmutzke/habits/pulls/54/merge -f merge_method=merge      # after all checks were green
+```
+
+**Files changed:**
+- `docs/NEXT_SESSION.md` – modified: v4.4.0 is released, what the owner still has to do.
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** The merge puts v4.4.0 into `main`, and Vercel publishes it. On production the trial run worked: an outdated change was refused and two bridges saw each other. To see it: Lists → the menu at the top; Settings → Browser extension.
+**Issues & fixes:** None. The security check shows only known notes: ten functions that signed-in users are meant to call, and the switched-off check for leaked passwords.
+**Commit:** `docs: v4.4.0 released (Step 85)`

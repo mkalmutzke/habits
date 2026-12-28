@@ -41,3 +41,7 @@ playwright-report/
 
 # v4.1: the Trilium widget package is built by trilium-widget/build.mjs
 public/trilium/
+
+# v4.4: the browser extension is built by extension/build.mjs
+dist-extension/
+public/extension/

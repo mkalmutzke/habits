@@ -40,7 +40,8 @@ test('switched off: only the off message, no data asked for; on: the page', asyn
 
   // switched on (e.g. on the phone) → the open page follows without a reload
   expect((await setSwitch(user, true)).status).toBeLessThan(300)
-  await expect(page.getByRole('heading', { name: 'All', exact: true })).toBeVisible({ timeout: 15_000 })
+  // (v4.4: a narrow note starts with the lists)
+  await expect(page.getByRole('navigation', { name: 'Lists', exact: true })).toBeVisible({ timeout: 15_000 })
   await expect.poll(async () => (await restAs(user, 'user_settings?select=trilium_last_seen_at')).body[0].trilium_last_seen_at).not.toBeNull()
 
   // switched off again → the page goes away
@@ -72,7 +73,7 @@ test('Settings → Trilium widgets: switch on, the guide and download, then “C
   // a Trilium page opens (same browser = already signed in) → Settings says "Connected"
   const widget = await context.newPage()
   await widget.goto('/embed.html?page=todos')
-  await expect(widget.getByRole('heading', { name: 'All', exact: true })).toBeVisible()
+  await expect(widget.getByRole('navigation', { name: 'Lists', exact: true })).toBeVisible()
   await expect(page.getByRole('status').filter({ hasText: /^Connected · last used from Trilium/ })).toBeVisible({ timeout: 15_000 })
 })
 
@@ -84,7 +85,7 @@ test('the embed page checks the switch a few times, not in a loop', async ({ pag
     if (request.url().includes('/rpc/trilium_widgets_check')) checks += 1
   })
   await openSignedIn(page, user, '/embed.html?page=todos')
-  await expect(page.getByRole('heading', { name: 'All', exact: true })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Lists', exact: true })).toBeVisible()
   await page.waitForTimeout(4000)
   expect(checks).toBeLessThanOrEqual(4)
 })
@@ -251,9 +252,11 @@ test('v4.2 Habits page: the grid, a habit’s details, a picture dropped and pas
 // v4.2: a brief as brief-ingest stores it. Only the server writes briefs, and
 // only for the owner account – so the test writes it straight into the local
 // test database (its Docker container).
+// the browser's day, not the database's (UTC): they differ after midnight
+const TODAY = "(now() at time zone 'Europe/Zurich')::date"
 function storeBrief(user, kind, headline) {
   const content = JSON.stringify({ sections: [{ heading: 'Top', items: [{ headline, url: 'https://example.com/a', source: 'Example' }] }] })
-  const sql = `insert into public.briefs (user_id, kind, for_day, content) values ('${user.id}', '${kind}', current_date, $json$${content}$json$::jsonb)`
+  const sql = `insert into public.briefs (user_id, kind, for_day, content) values ('${user.id}', '${kind}', ${TODAY}, $json$${content}$json$::jsonb)`
   execFileSync('docker', ['exec', 'supabase_db_habit-tracker', 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-c', sql])
 }
 
@@ -315,7 +318,7 @@ test('v4.2 Stats page: Garmin and Servers side by side, a subnote shows one, a p
   expect(report.ok).toBe(true)
   // a Garmin day as garmin-sync stores it (the server writes these – straight into the local test database)
   execFileSync('docker', ['exec', 'supabase_db_habit-tracker', 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-c',
-    `insert into public.garmin_days (user_id, day, steps, resting_hr) values ('${user.id}', current_date, 8421, 52)`])
+    `insert into public.garmin_days (user_id, day, steps, resting_hr) values ('${user.id}', ${TODAY}, 8421, 52)`])
 
   await openSignedIn(page, user, '/embed.html?page=stats')
   await expect(page.getByRole('heading', { name: 'Garmin', level: 2 })).toBeVisible()

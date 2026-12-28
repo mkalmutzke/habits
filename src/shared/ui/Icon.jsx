@@ -88,6 +88,11 @@ const ICONS = {
   // v4.3: something is broken; Settings rows
   warning: <path d="M12 3 2.5 20h19zM12 10v4.5M12 17.5v.01" />,
   pulse: <path d="M3 12h4l3-7 4 14 3-7h4" />,
+  // v4.4: bookmarks and reading list
+  folder: <path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />,
+  bookmark: <path d="M7 3h10a1 1 0 0 1 1 1v17l-6-4.5L6 21V4a1 1 0 0 1 1-1z" />,
+  book: <path d="M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14" />,
+  puzzle: <path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V21H4z" />,
   grid: <path d="M4 4h16v6H4zM4 14h7v6H4zM15 14h5v6h-5z" />,
   bell: <path d="M6 10a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20.5h4" />,
   note: <path d="M5 3h10l4 4v14H5zM9 11h6M9 15h6" />,

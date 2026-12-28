@@ -1,14 +1,16 @@
 # Next session – handoff
 
-*Written 25 December 2026 after Step 70 (v4.3.0 live). Details: [`BUILD_LOG.md`](../BUILD_LOG.md).*
+*Written 28 December 2026 after Step 85 (v4.4.0 released). Details: [`BUILD_LOG.md`](../BUILD_LOG.md).*
 
 ## Where we stopped
 
-- **Live now: v4.3.0** – sections as card, icon or hidden (Step 64), own order by dragging (Step 66), new Settings (Step 67), error notifier (Step 68). Released in Step 70 (PR #51); database and functions are the same on habits-test and production.
+- **Live now: v4.4.0** (Steps 78–85, PR #54) – Lists → Bookmarks and Reading list, Trilium note Lists, browser extension with two-way sync and the bridge. The database is the same on habits-test and production.
+- **Owner still has to do for v4.4.0:** push the tag `v4.4.0`; replace the extension "Habits (test)" by the one from the live app; import the Trilium package again and delete the old "Habits app" folder there; try Share → Habits on Android and the notes in the Trilium phone app. Not confirmed yet in real use: whether Brave reports Brave Sync to the extension ("Synced through …" on a second computer), and whether the reading list reaches the phone.
+- **Before that: v4.3.0** – sections as card, icon or hidden (Step 64), own order by dragging (Step 66), new Settings (Step 67), error notifier (Step 68). Released in Step 70 (PR #51); database and functions are the same on habits-test and production.
 - **Watch for a few days:** Settings → Status and errors. The first scheduled IBKR run and the first check for missing briefs (from 08:30) come the morning after the release. If the notifier gives false warnings, stop it with `select cron.unschedule('check-syncs');` – the syncs themselves keep running.
 - **habits-test:** its calendar address gives 404, so the test project shows one open problem – paste a new address or remove the calendar.
 - **Old open PRs:** #46 (dependabot, vite) is covered by Step 65 – close it; #47 (dependabot, 16 minor updates) – check CI, then merge or close; #12 (old v3.7 handoff) – recommend closing.
-- **Tags not pushed yet:** `v4.1.0`, `v4.2.0`, `v4.3.0`.
+- **Tags not pushed yet:** `v4.1.0`, `v4.2.0`, `v4.3.0`, `v4.4.0`.
 - **Next topic:** per-user connections for IBKR/Garmin + invite screen (owner: invite-only) – the biggest step, with a security review.
 - **CodeQL** scans only PRs into `main`: text from outside is turned into plain text with a character scanner, not with regex replacements (Steps 40–41).
 - **Owner's decisions:** breaks don't count as streak days; monthly break limit settable; other users invite-only; errors are shown in the app only, no push or email (Step 68).
@@ -25,7 +27,7 @@
 
 ## Working agreements
 
-- One PR per step or per small version; every step in `BUILD_LOG.md`. Decisions are explained in the entry's **Why** (no separate design documents in the repository).
+- One branch and one draft PR per version, one commit per step (owner, v4.4); every step in `BUILD_LOG.md`. Decisions are explained in the entry's **Why** (no separate design documents in the repository).
 - Cloud containers can't log in to Supabase, push tags or open the live site: the owner runs `npx supabase …` on their computer, pushes the tag and checks the live version.
 - **Claude merges its own PRs once all checks are green.** Going live and cloud database changes need the owner's explicit OK.
 - Answer in the owner's language; short status lines during long work.

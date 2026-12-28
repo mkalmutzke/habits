@@ -43,7 +43,7 @@ Rules:
 - Use clear commit messages, e.g. `feat: add streak counter`, `style: soften background gradient`.
 - Commit the updated `BUILD_LOG.md` together with the code changes it describes.
 - Never commit secrets or API keys.
-- Larger work: one PR per step into an integration branch (e.g. `release/v4`); merge only when all checks are green; never delete the integration branch before the release.
+- Larger work: one branch and one **draft** PR into `main`, one commit per step (with its build-log entry), merged once at the end when all checks are green and the owner says yes; never delete the branch before the release.
 - Keys and tokens never go into chat, code, logs or tests – not even made-up key-like strings (gitleaks flags them). The owner enters real keys in the dashboards.
 - Before any `supabase db`/`functions`/`secrets` command, check which project the CLI is linked to (`supabase/.temp/project-ref`); it must be `habits-test` except during a release.
 

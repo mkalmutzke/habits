@@ -51,7 +51,11 @@ function DataProvider({ userId, cacheName = cacheKey(userId), children }) {
 
 // Loaded data is saved, except queries marked `meta: { persist: false }`
 // (v4.1: the Trilium widgets switch check must always be asked fresh).
+// v4.4: a very long list of bookmarks is left out too – the browser gives this
+// storage about 5 MB, and when it's full nothing at all would be saved.
+const MAX_SAVED_LINKS = 2000
 function shouldDehydrateQuery(query) {
+  if (['bookmarks', 'reading_items'].includes(query.queryKey[0]) && query.state.data?.length > MAX_SAVED_LINKS) return false
   return query.state.status === 'success' && query.meta?.persist !== false
 }
 

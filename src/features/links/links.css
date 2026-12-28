@@ -1,0 +1,301 @@
+/* Lists → Bookmarks and Reading list (v4.4). */
+.links-card {
+  min-width: 0;
+  margin: 0;
+  padding: 6px 4px 6px 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.links-list {
+  display: flex;
+  flex-direction: column;
+  list-style: none;
+}
+
+ul.links-list:not(.links-card) {
+  margin: 0;
+  padding: 0;
+}
+
+ul.links-list.nested {
+  margin-left: 9px;
+  padding-left: 13px;
+  border-left: 1px solid var(--line);
+}
+
+.folder-row,
+.link-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.folder-button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 8px 0 0;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  font-family: var(--font-display);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.folder-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--amber);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.folder-chevron {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 200ms var(--ease-out);
+}
+
+.folder-button[aria-expanded='true'] .folder-chevron {
+  transform: rotate(180deg);
+}
+
+.folder-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.folder-empty {
+  margin: 0 0 8px 34px;
+  color: var(--ink-soft);
+}
+
+.link-letter {
+  display: grid;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--line-soft);
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  place-items: center;
+}
+
+.link-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  min-height: 52px;
+  padding: 4px 8px 4px 12px;
+  border-radius: 10px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.link-title,
+.link-address {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+a.link-text:hover .link-title {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.link-address {
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+}
+
+.links-page .link-row .section-icon-button,
+.links-page .folder-row .section-icon-button {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.folder-button:focus-visible,
+.link-text:focus-visible,
+.reading-tabs button:focus-visible,
+.read-circle:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: -2px;
+}
+
+/* 44 px to tap, 24 px to see */
+.read-circle {
+  display: grid;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-left: -10px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  place-items: center;
+}
+
+.read-circle span {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--ring);
+  border-radius: 50%;
+  place-items: center;
+}
+
+.read-circle[aria-pressed='true'] span {
+  border-color: var(--success);
+  background: var(--success);
+}
+
+.read-circle svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--on-success);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.reading-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+
+.reading-tabs button {
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-soft);
+  font-family: var(--font-display);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.reading-tabs button[aria-pressed='true'] {
+  border-color: var(--ring);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.links-add {
+  align-self: flex-start;
+}
+
+/* The dropdown next to the title "Lists". */
+.lists-switcher {
+  position: relative;
+  flex: 1;
+  align-self: center;
+  /* taller than the title, but the header keeps its height (TS-W4) */
+  margin-block: -8px;
+}
+
+.lists-switcher-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px 0 16px;
+  border: 1px solid var(--ring);
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-family: var(--font-display);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.lists-switcher svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lists-switcher-menu {
+  position: absolute;
+  z-index: 6;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 220px;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  list-style: none;
+}
+
+.lists-switcher-menu button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  font-family: var(--font-display);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lists-switcher-menu button > svg:first-child {
+  color: var(--amber);
+}
+
+.lists-switcher-menu button > .chosen {
+  margin-left: auto;
+  color: var(--amber);
+}
+
+.lists-switcher-menu button[aria-current='true'] {
+  background: color-mix(in srgb, var(--amber) 16%, transparent);
+}
+
+.lists-switcher button:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}

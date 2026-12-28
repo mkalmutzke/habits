@@ -16,6 +16,10 @@ export const TABLES = {
   todo_reminders: { key: ['id'], order: ['remind_at'] },
   push_subscriptions: { key: ['id'], order: ['created_at'] },
   shopping_items: { key: ['id'], order: ['position', 'created_at'] },
+  // v4.4: bookmarks and the reading list, also changed by the browser extension
+  bookmarks: { key: ['id'], order: ['position', 'created_at'] },
+  reading_items: { key: ['id'], order: ['created_at'] },
+  link_browsers: { key: ['id'], order: ['created_at'] },
   // v3.4: written by the server only (ibkr-sync); the app reads them
   portfolio_snapshots: { key: ['id'], order: ['as_of'] },
   portfolio_positions: { key: ['id'], order: ['created_at'] },
