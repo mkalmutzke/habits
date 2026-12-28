@@ -2506,3 +2506,30 @@ git push origin claude/epic-archimedes-6boy54
 **Result:** Settings → Browser extension shows "Your browsers" with name and bridge switch, and the steps for the phone. **Not yet on habits-test or production:** the new table needs the owner's OK first. Not tested: real Brave Sync with a phone (the test only pretends that Brave Sync is on).
 **Issues & fixes:** An open window of the extension noticed a change made in the app only after up to a minute → it now asks Habits when it opens. Eight end-to-end tests failed because the local server functions weren't running (the container had stopped when the machine paused) → started it again; all tests in those seven files pass.
 **Commit:** `feat: bridge between Brave Sync and Habits (Step 83)`
+
+### Step 84 – v4.4: the bridge's table on habits-test
+**Date:** 2026-12-28 11:45
+**Request:** Owner: "okay apply the db changes."
+**Why:** The preview of the app uses the test project (habits-test). Without the new table and function the extension there can't sync, so the owner couldn't try the bridge. Production stays as it is until the release.
+
+**Commands run:**
+```sql
+-- through the Supabase connection, project habits-test (name and id checked first), in one transaction:
+-- 1. compare the text with the file (md5 c11ba92eb47c11cffb34e9f39dacbf3e)
+-- 2. run supabase/migrations/20261228150000_v4_4_bridge.sql
+-- 3. note it as applied:
+insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261228150000', 'v4_4_bridge', …);
+-- then: read the rights, a trial run that undoes itself, and Supabase's security check
+```
+```bash
+git add BUILD_LOG.md docs/NEXT_SESSION.md
+git commit
+git push origin claude/epic-archimedes-6boy54
+```
+
+**Files changed:**
+- `docs/NEXT_SESSION.md` – modified: both migrations are on habits-test, not on production.
+
+**Result:** The bridge can be tried with the preview. Checked: people reach only their own browsers, signed-out visitors nothing; in the trial run two bridges saw each other, and after removing one only one was left. The security check lists `link_check_in` like our other functions for signed-in users: intended, the function checks whose browser it is.
+**Issues & fixes:** None.
+**Commit:** `docs: bridge table on habits-test (Step 84)`
