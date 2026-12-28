@@ -2533,3 +2533,31 @@ git push origin claude/epic-archimedes-6boy54
 **Result:** The bridge can be tried with the preview. Checked: people reach only their own browsers, signed-out visitors nothing; in the trial run two bridges saw each other, and after removing one only one was left. The security check lists `link_check_in` like our other functions for signed-in users: intended, the function checks whose browser it is.
 **Issues & fixes:** None.
 **Commit:** `docs: bridge table on habits-test (Step 84)`
+
+### Step 85 – Release v4.4.0
+**Date:** 2026-12-28 12:00
+**Request:** Owner: "okay looks good, go ahead and apply everything to the prod version".
+**Why:** The new app and the extension expect the new tables, so the database comes first and the app second. Both migrations only add things; the old app keeps working in between. Everything had been on habits-test before.
+
+**Commands run:**
+```text
+On production (through the Supabase connection; project name and id checked first):
+1. migrations 20261228100000 and 20261228150000 – each in one transaction, its text compared with the file by checksum
+2. read the rights of the four new tables, the daily clean-up job and the list of applied migrations
+3. a trial run that undoes itself (2 bookmarks, 1 reading item, an outdated change, two bridges); Supabase's security check
+```
+```bash
+git add BUILD_LOG.md docs/NEXT_SESSION.md
+git commit
+git push origin claude/epic-archimedes-6boy54
+gh api -X POST repos/mkalmutzke/habits/pulls/54/ccr/ready_for_review            # no longer a draft
+gh api -X PUT repos/mkalmutzke/habits/pulls/54/merge -f merge_method=merge      # after all checks were green
+```
+
+**Files changed:**
+- `docs/NEXT_SESSION.md` – modified: v4.4.0 is released, what the owner still has to do.
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** The merge puts v4.4.0 into `main`, and Vercel publishes it. On production the trial run worked: an outdated change was refused and two bridges saw each other. To see it: Lists → the menu at the top; Settings → Browser extension.
+**Issues & fixes:** None. The security check shows only known notes: ten functions that signed-in users are meant to call, and the switched-off check for leaked passwords.
+**Commit:** `docs: v4.4.0 released (Step 85)`
