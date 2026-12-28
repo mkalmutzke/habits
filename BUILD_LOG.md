@@ -2417,3 +2417,29 @@ git push -u origin claude/epic-archimedes-6boy54
 **Result:** `npm run build`, then load `dist-extension/` in brave://extensions, or use Settings → Browser extension. All unit, database and browser tests pass.
 **Issues & fixes:** Not testable here: real Brave (its reading list and whether it reports that Brave Sync is on) – the owner's trial. A test took the sign-in code of the other browser; it now waits for its own email.
 **Commit:** `feat: browser extension with two-way sync (Step 80)`
+
+### Step 81 – v4.4: new tables on the test project
+**Date:** 2026-12-28 08:29
+**Request:** Owner: apply all changes to habits-test.
+**Why:** The preview and the extension "Habits (test)" talk to the test project, so it needs the new tables before the trial. Only `habits-test` was changed; production waits for the release. The cloud container can't log in with the Supabase command line, so Claude used the Supabase connection, as in Step 70. There is one migration and no changed Edge Function in v4.4.
+
+**Commands run:**
+```text
+On habits-test (project checked by name first):
+1. list the migrations: everything up to v4.3 was there, only the new one was missing
+2. 20261228100000_v4_4_bookmarks.sql – in one transaction, its text compared with the file by checksum, recorded under its own number (a later "supabase db push" won't run it again)
+3. checks: access rules, functions, the daily job; a trial run as a signed-in user, rolled back; security check
+```
+```bash
+git add BUILD_LOG.md docs/NEXT_SESSION.md
+git commit
+git push origin claude/epic-archimedes-6boy54
+```
+
+**Files changed:**
+- `docs/NEXT_SESSION.md` – modified: the next step is the owner's trial.
+- `BUILD_LOG.md` – modified: this entry.
+
+**Result:** Bookmarks, the reading list and the extension can be tried with the pull request's preview. In the trial run both lists were saved and read, and a change based on an old state was refused.
+**Issues & fixes:** The security check notes three more functions that signed-in users may call (`apply_link_changes`, `delete_bookmarks`, `restore_bookmark`). That is intended: each one works only on the caller's own rows.
+**Commit:** `docs: v4.4 tables on habits-test (Step 81)`
